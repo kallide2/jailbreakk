@@ -98,8 +98,8 @@
       overflow-y: auto;
       padding-top: 16px;
       padding-bottom: 16px;
-      padding-left: max(16px, env(safe-area-inset-left));
-      padding-right: max(16px, env(safe-area-inset-right));
+      padding-left: max(10px, env(safe-area-inset-left));
+      padding-right: max(10px, env(safe-area-inset-right));
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -256,7 +256,7 @@
       .input-box textarea { max-height: 72px; }
       .send-btn { width: 32px; height: 32px; }
     }
-    .msg { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+    .msg { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin-left: -6px; margin-right: -6px; padding-left: 6px; padding-right: 6px; border-radius: 8px; }
     .msg.sel { background: rgba(88, 101, 242, 0.22); }
     .top-bar .acao, .contador { display: none; }
     .top-bar.selecionando .acao { display: flex; }
@@ -268,7 +268,7 @@
     .lixeira { margin-left: auto; color: #f04747; }
     /* Visual minimalista */
     .msg, .msg.sel { border: 1px solid transparent; }
-    .msg { gap: 10px; padding: 5px 8px; }
+    .msg { gap: 10px; padding: 5px 6px; }
     .msg.inicio { margin-top: 6px; }
     .msg.sel { background: #0e0e10; border-color: #1f1f23; }
     .msg.sel + .msg.sel { margin-top: 2px; }
@@ -282,19 +282,19 @@
     .input-box textarea { font-size: 16px; }
     .send-btn, .send-btn:hover { background: transparent; border: none; border-radius: 50%; }
     @media (orientation: landscape) and (max-height: 500px) {
-      .msg { padding: 3px 8px; }
+      .msg { padding: 3px 6px; }
       .lado, .lado .avatar { width: 30px; }
       .lado .avatar { height: 30px; }
       .conteudo, .autor { font-size: 13px; line-height: 16px; }
     }
     /* Mesmo espaço por dentro, em cima e embaixo */
-    .msg, .msg.sel { padding: 8px; }
+    .msg, .msg.sel { padding: 6px; }
     .autor time { vertical-align: top; }
     .input-box, .input-box:focus-within { border-radius: 10px; padding-left: 12px; }
     .send-btn { border-radius: 8px; }
     .input-box textarea::placeholder { font-size: 14px; white-space: nowrap; }
     @media (orientation: landscape) and (max-height: 500px) {
-      .msg, .msg.sel { padding: 5px 8px; }
+      .msg, .msg.sel { padding: 4px 6px; }
     }
     /* Folga nas laterais do campo, em pé e deitado */
     .input-wrapper { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
@@ -313,6 +313,52 @@
     .top-bar .acao svg { width: 20px; height: 20px; }
     .top-bar.selecionando .contador { margin-left: 4px; font-size: 16px; }
     .top-bar .lixeira { margin-left: auto; color: #fff; }
+
+    /* Gaveta lateral ao arrastar da esquerda (somente fundo com curva) */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 90;
+    }
+    .drawer-overlay.aberto {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(86vw, 340px);
+      background-color: #111114;
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-left: max(56px, env(safe-area-inset-left));
+      display: flex;
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      z-index: 100;
+    }
+    .drawer.aberto {
+      transform: translateX(0);
+    }
+    .drawer.arrastando,
+    .drawer-overlay.arrastando {
+      transition: none;
+    }
+    .drawer-painel {
+      flex: 1;
+      height: 100%;
+      background-color: #1c1d22;
+      border-top-left-radius: 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      border-left: 1px solid rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
   </style>
 </head>
 <body>
@@ -352,6 +398,11 @@
         </button>
       </form>
     </footer>
+
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+    <aside class="drawer" id="drawer" aria-hidden="true">
+      <div class="drawer-painel"></div>
+    </aside>
   </section>
 
   <script type="module">
@@ -611,6 +662,74 @@
         alert('Mensagem não enviada. Tente novamente.');
       }
     });
+
+    // Gesto de arrastar da esquerda para abrir a gaveta
+    const drawer = $('drawer'), drawerOverlay = $('drawerOverlay');
+    let drawerAberto = false, arrastandoDrawer = false;
+    let toqueX = 0, toqueY = 0, deslocamentoAtual = 0, direcaoConfirmada = false;
+
+    function definirEstadoDrawer(abrir) {
+      drawerAberto = abrir;
+      drawer.classList.remove('arrastando');
+      drawerOverlay.classList.remove('arrastando');
+      drawer.style.transform = '';
+      drawerOverlay.style.opacity = '';
+      drawer.classList.toggle('aberto', abrir);
+      drawerOverlay.classList.toggle('aberto', abrir);
+      drawer.setAttribute('aria-hidden', String(!abrir));
+    }
+
+    drawerOverlay.addEventListener('click', () => definirEstadoDrawer(false));
+
+    chatScreen.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || selecionadas.size) return;
+      const t = e.touches[0];
+      const naBorda = t.clientX <= 36;
+      if (!drawerAberto && !naBorda) return;
+      toqueX = t.clientX;
+      toqueY = t.clientY;
+      arrastandoDrawer = true;
+      direcaoConfirmada = false;
+      deslocamentoAtual = drawerAberto ? 0 : -drawer.offsetWidth;
+    }, { passive: true });
+
+    chatScreen.addEventListener('touchmove', (e) => {
+      if (!arrastandoDrawer) return;
+      const t = e.touches[0];
+      const dx = t.clientX - toqueX;
+      const dy = t.clientY - toqueY;
+
+      if (!direcaoConfirmada) {
+        if (Math.hypot(dx, dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) {
+          arrastandoDrawer = false;
+          return;
+        }
+        direcaoConfirmada = true;
+        cancelarToque();
+        drawer.classList.add('arrastando');
+        drawerOverlay.classList.add('arrastando');
+      }
+
+      const largura = drawer.offsetWidth || 300;
+      const base = drawerAberto ? 0 : -largura;
+      deslocamentoAtual = Math.max(-largura, Math.min(0, base + dx));
+      const progresso = 1 + deslocamentoAtual / largura;
+      drawer.style.transform = `translateX(${deslocamentoAtual}px)`;
+      drawerOverlay.style.opacity = String(progresso);
+    }, { passive: true });
+
+    function finalizarArrasteDrawer() {
+      if (!arrastandoDrawer) return;
+      arrastandoDrawer = false;
+      if (!direcaoConfirmada) return;
+      const largura = drawer.offsetWidth || 300;
+      const progresso = 1 + deslocamentoAtual / largura;
+      definirEstadoDrawer(drawerAberto ? progresso > 0.72 : progresso > 0.28);
+    }
+
+    chatScreen.addEventListener('touchend', finalizarArrasteDrawer, { passive: true });
+    chatScreen.addEventListener('touchcancel', finalizarArrasteDrawer, { passive: true });
   </script>
 </body>
 </html>
