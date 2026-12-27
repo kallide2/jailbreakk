@@ -253,16 +253,17 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
-    import { getAuth, OAuthProvider, signInWithPopup, onAuthStateChanged, updateProfile }
+    import { getAuth, signInAnonymously }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
-    import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp }
-      from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+    import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp }
+      from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
     // Cole aqui o objeto do Console do Firebase (Configurações do projeto > Seus apps)
     const firebaseConfig = {
       apiKey: "AIzaSyDcyozrBZ1egJc3EiG3qgrNkOXUMKgdt3U",
       authDomain: "jailbreakk-cf3d8.firebaseapp.com",
       projectId: "jailbreakk-cf3d8",
+      databaseURL: "https://jailbreakk-cf3d8-default-rtdb.firebaseio.com",
       storageBucket: "jailbreakk-cf3d8.firebasestorage.app",
       messagingSenderId: "602166489401",
       appId: "1:602166489401:web:0331692ff8f7d9945078e8"
@@ -270,7 +271,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const mensagens = collection(getFirestore(app), 'mensagens');
+    const mensagens = ref(getDatabase(app), 'mensagens');
 
     const $ = (id) => document.getElementById(id);
     const loginScreen = $('loginScreen'), chatScreen = $('chatScreen'), discordBtn = $('discordBtn');
@@ -279,48 +280,63 @@
 
     document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-    discordBtn.addEventListener('click', async () => {
-      const provider = new OAuthProvider('oidc.discord');
-      provider.addScope('identify');
-      discordBtn.disabled = true;
-      try {
-        const result = await signInWithPopup(auth, provider);
-        const { accessToken } = OAuthProvider.credentialFromResult(result);
-        const resposta = await fetch('https://discord.com/api/users/@me', {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        if (resposta.ok) {
-          const perfil = await resposta.json();
-          const foto = perfil.avatar
-            ? `https://cdn.discordapp.com/avatars/${perfil.id}/${perfil.avatar}.png?size=64`
-            : `https://cdn.discordapp.com/embed/avatars/${(BigInt(perfil.id) >> 22n) % 6n}.png`;
-          await updateProfile(result.user, {
-            displayName: perfil.global_name || perfil.username,
-            photoURL: foto
-          });
-        }
-      } catch (erro) {
-        console.error(erro);
-        alert('Não foi possível entrar com o Discord. Tente novamente.');
-      } finally {
-        discordBtn.disabled = false;
+    const CLIENT_ID = '1583345012333346858';
+    const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+    let perfil = null;
+    try { perfil = JSON.parse(localStorage.getItem('perfil')); } catch {}
+
+    discordBtn.addEventListener('click', () => {
+      if (!location.protocol.startsWith('http')) {
+        alert('Abra o chat pelo endereço do site, não pelo arquivo baixado.');
+        return;
       }
+      const state = crypto.randomUUID();
+      localStorage.setItem('state', state);
+      location.href = 'https://discord.com/oauth2/authorize?' + new URLSearchParams({
+        client_id: CLIENT_ID, response_type: 'token', redirect_uri: REDIRECT, scope: 'identify', state
+      });
     });
 
-    onAuthStateChanged(auth, (user) => {
-      loginScreen.classList.toggle('active', !user);
-      chatScreen.classList.toggle('active', !!user);
+    function abrirChat() {
+      loginScreen.classList.remove('active');
+      chatScreen.classList.add('active');
       pararDeOuvir?.();
-      pararDeOuvir = null;
-      chatArea.replaceChildren();
-      if (!user) return;
-
-      const ultimas = query(mensagens, orderBy('criadoEm', 'desc'), limit(50));
-      pararDeOuvir = onSnapshot(ultimas, (snap) => {
-        chatArea.replaceChildren(...snap.docs.reverse().map((doc) => criarMensagem(doc.data(), user.uid)));
+      pararDeOuvir = onValue(query(mensagens, limitToLast(50)), (snap) => {
+        const itens = [];
+        snap.forEach((item) => { itens.push(criarMensagem(item.val(), auth.currentUser.uid)); });
+        chatArea.replaceChildren(...itens);
         chatArea.scrollTop = chatArea.scrollHeight;
-      }, (erro) => console.error(erro));
-    });
+      }, (erro) => alert('Erro no chat: ' + erro.message));
+    }
+
+    async function iniciar() {
+      const volta = new URLSearchParams(location.hash.slice(1));
+      const token = volta.get('access_token');
+      if (location.hash) history.replaceState(null, '', location.pathname);
+
+      if (token && volta.get('state') === localStorage.getItem('state')) {
+        localStorage.removeItem('state');
+        const resposta = await fetch('https://discord.com/api/users/@me', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!resposta.ok) throw new Error('O Discord recusou o acesso.');
+        const d = await resposta.json();
+        perfil = {
+          nome: (d.global_name || d.username).slice(0, 40),
+          foto: d.avatar
+            ? `https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png?size=64`
+            : `https://cdn.discordapp.com/embed/avatars/${(BigInt(d.id) >> 22n) % 6n}.png`
+        };
+        localStorage.setItem('perfil', JSON.stringify(perfil));
+      }
+
+      if (!perfil) return;
+      await auth.authStateReady();
+      if (!auth.currentUser) await signInAnonymously(auth);
+      abrirChat();
+    }
+
+    iniciar().catch((erro) => alert('Erro no login: ' + erro.message));
 
     function criarMensagem({ uid, nome, foto, texto }, meuUid) {
       const linha = document.createElement('div');
@@ -347,14 +363,14 @@
       e.preventDefault();
       const texto = messageInput.value.trim();
       const user = auth.currentUser;
-      if (!texto || !user) return;
+      if (!texto || !user || !perfil) return;
       messageInput.value = '';
       messageInput.focus();
       try {
-        await addDoc(mensagens, {
+        await set(push(mensagens), {
           uid: user.uid,
-          nome: (user.displayName || 'Usuário').slice(0, 40),
-          foto: user.photoURL || 'https://cdn.discordapp.com/embed/avatars/0.png',
+          nome: perfil.nome,
+          foto: perfil.foto,
           texto,
           criadoEm: serverTimestamp()
         });
