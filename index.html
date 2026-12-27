@@ -211,6 +211,12 @@
       height: 17px;
       fill: currentColor;
     }
+
+    .message .nome { display: block; font-size: 12px; font-weight: 600; color: #a1a1aa; margin-bottom: 2px; }
+    .linha { display: flex; gap: 8px; align-items: flex-end; max-width: 88%; align-self: flex-start; flex-shrink: 0; }
+    .linha.minha { align-self: flex-end; flex-direction: row-reverse; }
+    .linha .message { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; background: #232329; }
   </style>
 </head>
 <body>
@@ -231,6 +237,7 @@
         <input
           type="text"
           id="messageInput"
+          maxlength="500"
           placeholder="Conversar em anti-bot"
           aria-label="Conversar em anti-bot"
           enterkeyhint="send"
@@ -244,44 +251,118 @@
     </footer>
   </section>
 
-  <script>
-    const loginScreen = document.getElementById('loginScreen');
-    const chatScreen = document.getElementById('chatScreen');
-    const discordBtn = document.getElementById('discordBtn');
-    const chatForm = document.getElementById('chatForm');
-    const messageInput = document.getElementById('messageInput');
-    const chatArea = document.getElementById('chatArea');
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+    import { getAuth, OAuthProvider, signInWithPopup, onAuthStateChanged, updateProfile }
+      from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp }
+      from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+
+    // Cole aqui o objeto do Console do Firebase (Configurações do projeto > Seus apps)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDcyozrBZ1egJc3EiG3qgrNkOXUMKgdt3U",
+      authDomain: "jailbreakk-cf3d8.firebaseapp.com",
+      projectId: "jailbreakk-cf3d8",
+      storageBucket: "jailbreakk-cf3d8.firebasestorage.app",
+      messagingSenderId: "602166489401",
+      appId: "1:602166489401:web:0331692ff8f7d9945078e8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const mensagens = collection(getFirestore(app), 'mensagens');
+
+    const $ = (id) => document.getElementById(id);
+    const loginScreen = $('loginScreen'), chatScreen = $('chatScreen'), discordBtn = $('discordBtn');
+    const chatForm = $('chatForm'), messageInput = $('messageInput'), chatArea = $('chatArea');
+    let pararDeOuvir = null;
 
     document.addEventListener('gesturestart', (e) => e.preventDefault());
-    document.addEventListener('touchmove', (e) => {
-      if (e.scale !== 1 && e.scale !== undefined) e.preventDefault();
-    }, { passive: false });
 
-    discordBtn.addEventListener('click', () => {
-      loginScreen.classList.remove('active');
-      chatScreen.classList.add('active');
+    discordBtn.addEventListener('click', async () => {
+      const provider = new OAuthProvider('oidc.discord');
+      provider.addScope('identify');
+      discordBtn.disabled = true;
+      try {
+        const result = await signInWithPopup(auth, provider);
+        const { accessToken } = OAuthProvider.credentialFromResult(result);
+        const resposta = await fetch('https://discord.com/api/users/@me', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (resposta.ok) {
+          const perfil = await resposta.json();
+          const foto = perfil.avatar
+            ? `https://cdn.discordapp.com/avatars/${perfil.id}/${perfil.avatar}.png?size=64`
+            : `https://cdn.discordapp.com/embed/avatars/${(BigInt(perfil.id) >> 22n) % 6n}.png`;
+          await updateProfile(result.user, {
+            displayName: perfil.global_name || perfil.username,
+            photoURL: foto
+          });
+        }
+      } catch (erro) {
+        console.error(erro);
+        alert('Não foi possível entrar com o Discord. Tente novamente.');
+      } finally {
+        discordBtn.disabled = false;
+      }
     });
 
-    function addMessage(text, sender = 'user') {
-      const msgDiv = document.createElement('div');
-      msgDiv.className = `message ${sender}`;
-      msgDiv.textContent = text;
-      chatArea.appendChild(msgDiv);
-      chatArea.scrollTop = chatArea.scrollHeight;
+    onAuthStateChanged(auth, (user) => {
+      loginScreen.classList.toggle('active', !user);
+      chatScreen.classList.toggle('active', !!user);
+      pararDeOuvir?.();
+      pararDeOuvir = null;
+      chatArea.replaceChildren();
+      if (!user) return;
+
+      const ultimas = query(mensagens, orderBy('criadoEm', 'desc'), limit(50));
+      pararDeOuvir = onSnapshot(ultimas, (snap) => {
+        chatArea.replaceChildren(...snap.docs.reverse().map((doc) => criarMensagem(doc.data(), user.uid)));
+        chatArea.scrollTop = chatArea.scrollHeight;
+      }, (erro) => console.error(erro));
+    });
+
+    function criarMensagem({ uid, nome, foto, texto }, meuUid) {
+      const linha = document.createElement('div');
+      linha.className = uid === meuUid ? 'linha minha' : 'linha';
+
+      const avatar = document.createElement('img');
+      avatar.className = 'avatar';
+      avatar.alt = '';
+      avatar.referrerPolicy = 'no-referrer';
+      avatar.src = foto || 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+      const balao = document.createElement('div');
+      balao.className = `message ${uid === meuUid ? 'user' : 'bot'}`;
+      const autor = document.createElement('span');
+      autor.className = 'nome';
+      autor.textContent = nome;
+      balao.append(autor, texto); // texto puro, evita XSS
+
+      linha.append(avatar, balao);
+      return linha;
     }
 
-    chatForm.addEventListener('submit', (e) => {
+    chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const text = messageInput.value.trim();
-      if (!text) return;
-
-      addMessage(text, 'user');
+      const texto = messageInput.value.trim();
+      const user = auth.currentUser;
+      if (!texto || !user) return;
       messageInput.value = '';
       messageInput.focus();
-
-      setTimeout(() => {
-        addMessage(`Anti-bot recebeu: "${text}"`, 'bot');
-      }, 450);
+      try {
+        await addDoc(mensagens, {
+          uid: user.uid,
+          nome: (user.displayName || 'Usuário').slice(0, 40),
+          foto: user.photoURL || 'https://cdn.discordapp.com/embed/avatars/0.png',
+          texto,
+          criadoEm: serverTimestamp()
+        });
+      } catch (erro) {
+        console.error(erro);
+        messageInput.value = texto;
+        alert('Mensagem não enviada. Tente novamente.');
+      }
     });
   </script>
 </body>
