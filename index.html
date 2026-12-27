@@ -318,7 +318,9 @@
     .msg.sel { margin-left: -2px; margin-right: -2px; }
 
     /* Tela de deslize: a tela do chat desliza para a direita, mostrando o fundo */
-    .side-panel { position: absolute; inset: 0; background: #0a0a0c; z-index: -1; }
+    .side-panel { position: absolute; inset: 0; background: #0a0a0c; z-index: 2; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+    .side-panel.arrastando { transition: none; }
+    .side-panel.aberto { border-radius: 22px 0 0 22px; box-shadow: -8px 0 24px rgba(0,0,0,.6); }
     #chatScreen { z-index: 1; transition: transform .28s cubic-bezier(.2,.8,.2,1), border-radius .28s ease; }
     #chatScreen.aberto { border-radius: 0 22px 22px 0; overflow: hidden; box-shadow: 8px 0 24px rgba(0,0,0,.6); }
     #chatScreen.arrastando { transition: none; }
@@ -604,9 +606,9 @@
 
     function posicionar(valor, animar = true) {
       deslocamento = Math.max(0, Math.min(valor, LARGURA_PAINEL()));
-      chatScreen.classList.toggle('arrastando', !animar);
-      chatScreen.style.transform = `translateX(${-deslocamento}px)`;
-      chatScreen.classList.toggle('aberto', deslocamento > 0);
+      painel.classList.toggle('arrastando', !animar);
+      painel.style.transform = `translateX(${LARGURA_PAINEL() - deslocamento}px)`;
+      painel.classList.toggle('aberto', deslocamento > 0);
     }
     function definirAberto(estado) {
       aberto = estado;
