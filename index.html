@@ -457,7 +457,7 @@
     // Mensagens seguidas da mesma pessoa no mesmo minuto ficam agrupadas, como no Discord
     // Seleção: segurar uma mensagem; depois, tocar para marcar ou desmarcar
     const selecionadas = new Set();
-    let timer = null, inicio = null, segurou = false;
+    let timer = null, inicio = null, segurou = false, tipoPonteiro = '';
 
     // Mensagens de outras pessoas apagadas por você ficam ocultas só neste aparelho
     let recebidas = [];
@@ -495,6 +495,8 @@
     chatArea.addEventListener('pointerdown', (e) => {
       cancelarToque();
       segurou = false;
+      tipoPonteiro = e.pointerType;
+      if (e.button !== 0) return;
       const msg = e.target.closest('.msg');
       if (!msg || selecionadas.size) return;
       inicio = { x: e.clientX, y: e.clientY };
@@ -508,7 +510,12 @@
       if (inicio && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 10) cancelarToque();
     });
     ['pointerup', 'pointercancel', 'scroll'].forEach((tipo) => chatArea.addEventListener(tipo, cancelarToque));
-    chatArea.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Botão direito do mouse seleciona (no toque, vale o segurar)
+    chatArea.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const msg = e.target.closest('.msg');
+      if (msg && tipoPonteiro === 'mouse') alternar(msg.dataset.id);
+    });
     chatArea.addEventListener('click', (e) => {
       if (segurou) { segurou = false; return; }
       const msg = e.target.closest('.msg');
@@ -521,11 +528,6 @@
       if (!marcadas.length) return;
       const minhas = marcadas.filter((el) => el.dataset.minha).map((el) => el.dataset.id);
       const outras = marcadas.filter((el) => !el.dataset.minha).map((el) => el.dataset.id);
-      const aviso = [
-        minhas.length ? `${minhas.length} sua(s): apagada(s) para todos.` : '',
-        outras.length ? `${outras.length} de outras pessoas: some(m) só para você.` : ''
-      ].filter(Boolean).join('\n');
-      if (!confirm('Apagar?\n' + aviso)) return;
       try {
         if (minhas.length) await update(mensagens, Object.fromEntries(minhas.map((id) => [id, null])));
         outras.forEach((id) => ocultas.add(id));
