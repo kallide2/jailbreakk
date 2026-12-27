@@ -241,6 +241,21 @@
     .input-box { background-color: #111114; border-color: #222227; }
     .input-box:focus-within { background-color: #141418; border-color: #34343c; }
     .send-btn { background-color: #1c1c21; border-color: #2a2a31; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    /* Celular deitado: menos altura ocupada, mais espaço para as mensagens */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .top-bar { min-height: 0; height: 28px; padding-top: 0; padding-bottom: 0; }
+      .chat-area { padding-top: 6px; padding-bottom: 6px; }
+      .msg { gap: 10px; padding: 1px 0; }
+      .msg.inicio { margin-top: 8px; }
+      .lado, .lado .avatar { width: 32px; }
+      .lado .avatar { height: 32px; }
+      .conteudo { font-size: 14px; line-height: 1.35; }
+      .input-wrapper { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+      .input-box { padding-top: 3px; padding-bottom: 3px; }
+      .input-box textarea { max-height: 72px; }
+      .send-btn { width: 32px; height: 32px; }
+    }
   </style>
 </head>
 <body>
@@ -380,10 +395,10 @@
     // Tocar em enviar não fecha o teclado
     chatForm.querySelector('.send-btn').addEventListener('pointerdown', (e) => e.preventDefault());
 
-    // Mensagens seguidas da mesma pessoa (até 7 min) ficam agrupadas, como no Discord
+    // Mensagens seguidas da mesma pessoa no mesmo minuto ficam agrupadas, como no Discord
     function criarMensagem({ uid, nome, foto, texto, criadoEm }, anterior) {
       const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
-        && criadoEm - anterior.criadoEm < 7 * 60 * 1000;
+        && Math.floor(criadoEm / 60000) === Math.floor(anterior.criadoEm / 60000);
 
       const msg = document.createElement('div');
       msg.className = agrupada ? 'msg' : 'msg inicio';
