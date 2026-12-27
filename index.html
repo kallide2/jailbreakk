@@ -234,6 +234,13 @@
     .input-wrapper { padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-top: none; }
     .input-box { align-items: flex-end; }
     .input-box textarea { resize: none; min-width: 0; height: 36px; max-height: 120px; line-height: 20px; font-family: inherit; }
+    /* Tema preto */
+    html, body, .app-container, .chat-area, .input-wrapper { background-color: #000; }
+    .chat-area { padding-top: 16px; }
+    .top-bar { background-color: #000; border-bottom: 1px solid #17171a; }
+    .input-box { background-color: #111114; border-color: #222227; }
+    .input-box:focus-within { background-color: #141418; border-color: #34343c; }
+    .send-btn { background-color: #1c1c21; border-color: #2a2a31; }
   </style>
 </head>
 <body>
@@ -243,6 +250,7 @@
   </section>
 
   <section class="screen app-container" id="chatScreen">
+    <header class="top-bar"></header>
 
     <main class="chat-area" id="chatArea"></main>
 
