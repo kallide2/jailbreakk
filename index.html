@@ -354,6 +354,8 @@
     /* Grade sem barra de rolagem */
     .grade-midia { scrollbar-width: none; -ms-overflow-style: none; }
     .grade-midia::-webkit-scrollbar { display: none; }
+    .acoes-midia { justify-content: center; gap: 64px; }
+    .foto-msg { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 12px; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -673,7 +675,9 @@
     painelMidia.append(entradaFoto, entradaArquivo);
 
     const gradeMidia = $('gradeMidia');
+    const escolhidas = new Set();
     function montarGrade(arquivos = []) {
+      escolhidas.clear();
       gradeMidia.replaceChildren();
       const camera = document.createElement('button');
       camera.type = 'button';
@@ -693,7 +697,11 @@
         marca.className = 'marca';
         marca.innerHTML = ICONE('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
         celula.append(img, marca);
-        celula.addEventListener('click', () => celula.classList.toggle('selecionada'));
+        celula.addEventListener('click', () => {
+          celula.classList.toggle('selecionada');
+          if (celula.classList.contains('selecionada')) escolhidas.add(arq);
+          else escolhidas.delete(arq);
+        });
         gradeMidia.append(celula);
       });
       for (let i = gradeMidia.children.length; i < 8; i++) {
@@ -710,12 +718,61 @@
       btnMais.classList.toggle('aberto', estado);
     }
     btnMais.addEventListener('click', () => alternarMidia());
+    messageInput.addEventListener('focus', () => alternarMidia(false));
     entradaFoto.addEventListener('change', () => montarGrade([...entradaFoto.files]));
     painelMidia.querySelector('[data-acao="fotos"]').addEventListener('click', () => entradaFoto.click());
     painelMidia.querySelector('[data-acao="arquivos"]').addEventListener('click', () => entradaArquivo.click());
     chatForm.addEventListener('submit', () => alternarMidia(false));
 
-    function criarMensagem({ uid, nome, foto, texto, criadoEm }, anterior) {
+    // Reduz a foto para caber com folga no banco e manter o chat rápido
+    function comprimir(arquivo) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(arquivo);
+        const img = new Image();
+        img.onload = () => {
+          const escala = Math.min(1, 900 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * escala);
+          c.height = Math.round(img.height * escala);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          let qualidade = 0.75;
+          let dados = c.toDataURL('image/jpeg', qualidade);
+          while (dados.length > 450000 && qualidade > 0.4) {
+            qualidade -= 0.1;
+            dados = c.toDataURL('image/jpeg', qualidade);
+          }
+          URL.revokeObjectURL(url);
+          dados.length > 450000 ? reject(new Error('A foto é muito grande.')) : resolve(dados);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível abrir a foto.')); };
+        img.src = url;
+      });
+    }
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!escolhidas.size || !auth.currentUser || !perfil) return;
+      const lista = [...escolhidas];
+      escolhidas.clear();
+      gradeMidia.querySelectorAll('.selecionada').forEach((el) => el.classList.remove('selecionada'));
+      alternarMidia(false);
+      for (const arquivo of lista) {
+        try {
+          const imagem = await comprimir(arquivo);
+          await set(push(mensagens), {
+            uid: auth.currentUser.uid,
+            nome: perfil.nome,
+            foto: perfil.foto,
+            imagem,
+            criadoEm: serverTimestamp()
+          });
+        } catch (erro) {
+          alert('Não foi possível enviar a foto: ' + erro.message);
+        }
+      }
+    });
+
+    function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
       const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
         && Math.floor(criadoEm / 60000) === Math.floor(anterior.criadoEm / 60000);
 
@@ -747,7 +804,15 @@
         conteudo.append(autor);
       }
 
-      conteudo.append(texto); // texto puro, evita XSS
+      if (texto) conteudo.append(texto); // texto puro, evita XSS
+      if (imagem) {
+        const foto = document.createElement('img');
+        foto.className = 'foto-msg';
+        foto.alt = 'Foto';
+        foto.loading = 'lazy';
+        foto.src = imagem;
+        conteudo.append(foto);
+      }
       msg.append(lado, conteudo);
       return msg;
     }
