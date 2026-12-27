@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-  <title>Anti-Bot Chat</title>
+  <title>Chat</title>
   <style>
     * {
       margin: 0;
@@ -167,7 +167,7 @@
       background-color: #1b1b21;
     }
 
-    .input-box input {
+    .input-box textarea {
       flex: 1;
       background: transparent;
       border: none;
@@ -177,7 +177,7 @@
       padding: 8px 0;
     }
 
-    .input-box input::placeholder {
+    .input-box textarea::placeholder {
       color: #71717a;
     }
 
@@ -229,6 +229,11 @@
     .conteudo { flex: 1; min-width: 0; font-size: 16px; line-height: 1.4; color: #ededed; overflow-wrap: anywhere; white-space: pre-wrap; }
     .autor { display: block; font-weight: 600; color: #f4f4f5; white-space: normal; }
     .autor time { margin-left: 8px; font-size: 12px; font-weight: 400; color: #8b8b94; }
+    .chat-area { padding-top: max(16px, env(safe-area-inset-top)); }
+    .chat-area > .msg:first-child { margin-top: auto; }
+    .input-wrapper { padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-top: none; }
+    .input-box { align-items: flex-end; }
+    .input-box textarea { resize: none; min-width: 0; height: 36px; max-height: 120px; line-height: 20px; font-family: inherit; }
   </style>
 </head>
 <body>
@@ -238,22 +243,20 @@
   </section>
 
   <section class="screen app-container" id="chatScreen">
-    <header class="top-bar">
-      <span class="top-bar-title">Anti-Bot</span>
-    </header>
 
     <main class="chat-area" id="chatArea"></main>
 
     <footer class="input-wrapper">
       <form class="input-box" id="chatForm" autocomplete="off">
-        <input
-          type="text"
+        <textarea
           id="messageInput"
+          rows="1"
           maxlength="500"
-          placeholder="Conversar em anti-bot"
-          aria-label="Conversar em anti-bot"
+          autocomplete="off"
+          placeholder="Enviar mensagem"
+          aria-label="Enviar mensagem"
           enterkeyhint="send"
-        />
+        ></textarea>
         <button type="submit" class="send-btn" aria-label="Enviar">
           <svg viewBox="0 0 24 24">
             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
@@ -407,12 +410,26 @@
       return msg;
     }
 
+    // Campo cresce com o texto; Enter envia
+    function ajustarCampo() {
+      messageInput.style.height = '36px';
+      messageInput.style.height = `${Math.min(messageInput.scrollHeight, 120)}px`;
+    }
+    messageInput.addEventListener('input', ajustarCampo);
+    messageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
     chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const texto = messageInput.value.trim();
       const user = auth.currentUser;
       if (!texto || !user || !perfil) return;
       messageInput.value = '';
+      ajustarCampo();
       messageInput.focus();
       try {
         await set(push(mensagens), {
