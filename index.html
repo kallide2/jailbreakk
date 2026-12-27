@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Anti-Bot Chat</title>
   <style>
     * {
@@ -217,6 +217,18 @@
     .linha.minha { align-self: flex-end; flex-direction: row-reverse; }
     .linha .message { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
     .avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; background: #232329; }
+    .app-container { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; overflow: hidden; }
+    .chat-area { min-height: 0; overscroll-behavior: contain; }
+    .chat-area > :first-child { margin-top: auto; }
+    .input-wrapper { flex-shrink: 0; }
+    .chat-area { gap: 0; }
+    .msg { display: flex; gap: 12px; flex-shrink: 0; padding: 2px 0; }
+    .msg.inicio { margin-top: 14px; }
+    .lado { width: 40px; flex-shrink: 0; }
+    .lado .avatar { width: 40px; height: 40px; display: block; }
+    .conteudo { flex: 1; min-width: 0; font-size: 16px; line-height: 1.4; color: #ededed; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .autor { display: block; font-weight: 600; color: #f4f4f5; white-space: normal; }
+    .autor time { margin-left: 8px; font-size: 12px; font-weight: 400; color: #8b8b94; }
   </style>
 </head>
 <body>
@@ -303,7 +315,12 @@
       pararDeOuvir?.();
       pararDeOuvir = onValue(query(mensagens, limitToLast(50)), (snap) => {
         const itens = [];
-        snap.forEach((item) => { itens.push(criarMensagem(item.val(), auth.currentUser.uid)); });
+        let anterior = null;
+        snap.forEach((item) => {
+          const dados = item.val();
+          itens.push(criarMensagem(dados, anterior));
+          anterior = dados;
+        });
         chatArea.replaceChildren(...itens);
         chatArea.scrollTop = chatArea.scrollHeight;
       }, (erro) => alert('Erro no chat: ' + erro.message));
@@ -338,25 +355,56 @@
 
     iniciar().catch((erro) => alert('Erro no login: ' + erro.message));
 
-    function criarMensagem({ uid, nome, foto, texto }, meuUid) {
-      const linha = document.createElement('div');
-      linha.className = uid === meuUid ? 'linha minha' : 'linha';
+    // Mantém o chat do tamanho da área visível quando o teclado abre
+    function ajustarTela() {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      chatScreen.style.height = `${vv.height}px`;
+      chatScreen.style.top = `${vv.offsetTop}px`;
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+    window.visualViewport?.addEventListener('resize', ajustarTela);
+    window.visualViewport?.addEventListener('scroll', ajustarTela);
 
-      const avatar = document.createElement('img');
-      avatar.className = 'avatar';
-      avatar.alt = '';
-      avatar.referrerPolicy = 'no-referrer';
-      avatar.src = foto || 'https://cdn.discordapp.com/embed/avatars/0.png';
+    // Tocar em enviar não fecha o teclado
+    chatForm.querySelector('.send-btn').addEventListener('pointerdown', (e) => e.preventDefault());
 
-      const balao = document.createElement('div');
-      balao.className = `message ${uid === meuUid ? 'user' : 'bot'}`;
-      const autor = document.createElement('span');
-      autor.className = 'nome';
-      autor.textContent = nome;
-      balao.append(autor, texto); // texto puro, evita XSS
+    // Mensagens seguidas da mesma pessoa (até 7 min) ficam agrupadas, como no Discord
+    function criarMensagem({ uid, nome, foto, texto, criadoEm }, anterior) {
+      const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
+        && criadoEm - anterior.criadoEm < 7 * 60 * 1000;
 
-      linha.append(avatar, balao);
-      return linha;
+      const msg = document.createElement('div');
+      msg.className = agrupada ? 'msg' : 'msg inicio';
+      const lado = document.createElement('div');
+      lado.className = 'lado';
+      const conteudo = document.createElement('div');
+      conteudo.className = 'conteudo';
+
+      if (!agrupada) {
+        const avatar = document.createElement('img');
+        avatar.className = 'avatar';
+        avatar.alt = '';
+        avatar.referrerPolicy = 'no-referrer';
+        avatar.src = foto;
+
+        const data = new Date(criadoEm);
+        const hora = document.createElement('time');
+        const horario = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        hora.textContent = data.toDateString() === new Date().toDateString()
+          ? horario
+          : `${data.toLocaleDateString('pt-BR')} ${horario}`;
+
+        const autor = document.createElement('span');
+        autor.className = 'autor';
+        autor.append(nome, hora);
+        lado.append(avatar);
+        conteudo.append(autor);
+      }
+
+      conteudo.append(texto); // texto puro, evita XSS
+      msg.append(lado, conteudo);
+      return msg;
     }
 
     chatForm.addEventListener('submit', async (e) => {
