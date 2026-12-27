@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Anti-Bot Chat</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background-color: #0f0f12;
+      color: #ededed;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .login-screen {
+      background-color: #000000;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .discord-btn {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      background-color: #ffffff;
+      color: #000000;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.1s ease;
+    }
+
+    .discord-btn:hover {
+      opacity: 0.9;
+    }
+
+    .discord-btn:active {
+      transform: scale(0.96);
+    }
+
+    .app-container {
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background-color: #0f0f12;
+      position: relative;
+    }
+
+    .top-bar {
+      width: 100%;
+      min-height: 52px;
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-bottom: 10px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      background-color: #000000;
+      border-bottom: 1px solid #1e1e24;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .top-bar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f4f4f5;
+      letter-spacing: -0.01em;
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding-top: 16px;
+      padding-bottom: 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+      background-color: #0f0f12;
+    }
+
+    .chat-area::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .chat-area::-webkit-scrollbar-thumb {
+      background-color: #2c2c34;
+      border-radius: 4px;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background-color: #232329;
+      color: #f4f4f5;
+      border: 1px solid #32323a;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot {
+      align-self: flex-start;
+      background-color: #16161b;
+      color: #d4d4d8;
+      border: 1px solid #26262e;
+      border-bottom-left-radius: 4px;
+    }
+
+    .input-wrapper {
+      width: 100%;
+      padding-top: 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      background-color: #0f0f12;
+      border-top: 1px solid #1e1e24;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      background-color: #17171c;
+      border: 1px solid #2b2b34;
+      border-radius: 12px;
+      padding: 6px 6px 6px 14px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .input-box:focus-within {
+      border-color: #42424d;
+      background-color: #1b1b21;
+    }
+
+    .input-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f4f4f5;
+      font-size: 16px;
+      padding: 8px 0;
+    }
+
+    .input-box input::placeholder {
+      color: #71717a;
+    }
+
+    .send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #32323a;
+      background-color: #232329;
+      color: #f4f4f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+      margin-left: 8px;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover {
+      background-color: #2d2d35;
+      border-color: #42424d;
+    }
+
+    .send-btn:active {
+      transform: scale(0.94);
+    }
+
+    .send-btn svg {
+      width: 17px;
+      height: 17px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+
+  <section class="screen login-screen active" id="loginScreen">
+    <button type="button" class="discord-btn" id="discordBtn">Continue with Discord</button>
+  </section>
+
+  <section class="screen app-container" id="chatScreen">
+    <header class="top-bar">
+      <span class="top-bar-title">Anti-Bot</span>
+    </header>
+
+    <main class="chat-area" id="chatArea"></main>
+
+    <footer class="input-wrapper">
+      <form class="input-box" id="chatForm" autocomplete="off">
+        <input
+          type="text"
+          id="messageInput"
+          placeholder="Conversar em anti-bot"
+          aria-label="Conversar em anti-bot"
+          enterkeyhint="send"
+        />
+        <button type="submit" class="send-btn" aria-label="Enviar">
+          <svg viewBox="0 0 24 24">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </section>
+
+  <script>
+    const loginScreen = document.getElementById('loginScreen');
+    const chatScreen = document.getElementById('chatScreen');
+    const discordBtn = document.getElementById('discordBtn');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const chatArea = document.getElementById('chatArea');
+
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    document.addEventListener('touchmove', (e) => {
+      if (e.scale !== 1 && e.scale !== undefined) e.preventDefault();
+    }, { passive: false });
+
+    discordBtn.addEventListener('click', () => {
+      loginScreen.classList.remove('active');
+      chatScreen.classList.add('active');
+    });
+
+    function addMessage(text, sender = 'user') {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${sender}`;
+      msgDiv.textContent = text;
+      chatArea.appendChild(msgDiv);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      addMessage(text, 'user');
+      messageInput.value = '';
+      messageInput.focus();
+
+      setTimeout(() => {
+        addMessage(`Anti-bot recebeu: "${text}"`, 'bot');
+      }, 450);
+    });
+  </script>
+</body>
+</html>
