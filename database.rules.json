@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "mensagens": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.exists()) || (!newData.exists() && data.child('uid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['uid','nome','foto','texto','criadoEm'])",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "nome": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "foto": { ".validate": "newData.isString() && newData.val().length <= 200 && newData.val().beginsWith('https://cdn.discordapp.com/')" },
+        "texto": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500" },
+        "criadoEm": { ".validate": "newData.val() === now" },
+        "$outro": { ".validate": false }
+      }
+    }
+  }
+}

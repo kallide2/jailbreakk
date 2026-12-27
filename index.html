@@ -256,6 +256,16 @@
       .input-box textarea { max-height: 72px; }
       .send-btn { width: 32px; height: 32px; }
     }
+    .msg { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+    .msg.sel { background: rgba(88, 101, 242, 0.22); }
+    .top-bar .acao, .contador { display: none; }
+    .top-bar.selecionando .acao { display: flex; }
+    .top-bar.selecionando .contador { display: block; margin-left: 20px; font-size: 19px; font-weight: 600; }
+    .top-bar.selecionando { height: auto; min-height: 52px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
+    .acao { width: 40px; height: 40px; align-items: center; justify-content: center; background: none; border: none; border-radius: 50%; color: #f4f4f5; cursor: pointer; }
+    .acao:active { background: #1c1c21; }
+    .acao svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .lixeira { margin-left: auto; color: #f04747; }
   </style>
 </head>
 <body>
@@ -265,7 +275,15 @@
   </section>
 
   <section class="screen app-container" id="chatScreen">
-    <header class="top-bar"></header>
+    <header class="top-bar" id="topBar">
+      <button type="button" class="acao voltar" id="btnVoltar" aria-label="Cancelar seleção">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="contador" id="contador" aria-live="polite"></span>
+      <button type="button" class="acao lixeira" id="btnApagar" aria-label="Apagar mensagens">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>
+      </button>
+    </header>
 
     <main class="chat-area" id="chatArea"></main>
 
@@ -293,7 +311,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
     import { getAuth, signInAnonymously }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
-    import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp }
+    import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
     // Cole aqui o objeto do Console do Firebase (Configurações do projeto > Seus apps)
@@ -344,11 +362,18 @@
         let anterior = null;
         snap.forEach((item) => {
           const dados = item.val();
-          itens.push(criarMensagem(dados, anterior));
+          const el = criarMensagem(dados, anterior);
+          el.dataset.id = item.key;
+          if (dados.uid === auth.currentUser.uid) el.dataset.minha = '1';
+          itens.push(el);
           anterior = dados;
         });
+        const posicao = chatArea.scrollTop;
         chatArea.replaceChildren(...itens);
-        chatArea.scrollTop = chatArea.scrollHeight;
+        chatArea.scrollTop = selecionadas.size ? posicao : chatArea.scrollHeight;
+        const existentes = new Set(itens.map((el) => el.dataset.id));
+        selecionadas.forEach((id) => { if (!existentes.has(id)) selecionadas.delete(id); });
+        mostrarSelecao();
       }, (erro) => alert('Erro no chat: ' + erro.message));
     }
 
@@ -396,6 +421,57 @@
     chatForm.querySelector('.send-btn').addEventListener('pointerdown', (e) => e.preventDefault());
 
     // Mensagens seguidas da mesma pessoa no mesmo minuto ficam agrupadas, como no Discord
+    // Seleção: segurar uma mensagem sua; depois, tocar para marcar ou desmarcar
+    const selecionadas = new Set();
+    let timer = null, inicio = null, segurou = false;
+
+    function mostrarSelecao() {
+      chatArea.querySelectorAll('.msg').forEach((el) => el.classList.toggle('sel', selecionadas.has(el.dataset.id)));
+      $('topBar').classList.toggle('selecionando', selecionadas.size > 0);
+      $('contador').textContent = selecionadas.size || '';
+    }
+    function alternar(id) {
+      if (!selecionadas.delete(id)) selecionadas.add(id);
+      mostrarSelecao();
+    }
+    const cancelarToque = () => clearTimeout(timer);
+
+    chatArea.addEventListener('pointerdown', (e) => {
+      cancelarToque();
+      segurou = false;
+      const msg = e.target.closest('.msg[data-minha]');
+      if (!msg || selecionadas.size) return;
+      inicio = { x: e.clientX, y: e.clientY };
+      timer = setTimeout(() => {
+        segurou = true;
+        navigator.vibrate?.(30);
+        alternar(msg.dataset.id);
+      }, 450);
+    });
+    chatArea.addEventListener('pointermove', (e) => {
+      if (inicio && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 10) cancelarToque();
+    });
+    ['pointerup', 'pointercancel', 'scroll'].forEach((tipo) => chatArea.addEventListener(tipo, cancelarToque));
+    chatArea.addEventListener('contextmenu', (e) => e.preventDefault());
+    chatArea.addEventListener('click', (e) => {
+      if (segurou) { segurou = false; return; }
+      const msg = e.target.closest('.msg[data-minha]');
+      if (msg && selecionadas.size) alternar(msg.dataset.id);
+    });
+
+    $('btnVoltar').addEventListener('click', () => { selecionadas.clear(); mostrarSelecao(); });
+    $('btnApagar').addEventListener('click', async () => {
+      const total = selecionadas.size;
+      if (!total || !confirm(total === 1 ? 'Apagar esta mensagem?' : `Apagar ${total} mensagens?`)) return;
+      try {
+        await update(mensagens, Object.fromEntries([...selecionadas].map((id) => [id, null])));
+        selecionadas.clear();
+        mostrarSelecao();
+      } catch (erro) {
+        alert('Não foi possível apagar: ' + erro.message);
+      }
+    });
+
     function criarMensagem({ uid, nome, foto, texto, criadoEm }, anterior) {
       const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
         && Math.floor(criadoEm / 60000) === Math.floor(anterior.criadoEm / 60000);
