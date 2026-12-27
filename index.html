@@ -266,6 +266,27 @@
     .acao:active { background: #1c1c21; }
     .acao svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .lixeira { margin-left: auto; color: #f04747; }
+    /* Visual minimalista */
+    .msg, .msg.sel { border: 1px solid transparent; }
+    .msg { gap: 10px; padding: 5px 8px; }
+    .msg.inicio { margin-top: 6px; }
+    .msg.sel { background: #0e0e10; border-color: #1f1f23; }
+    .msg.sel + .msg.sel { margin-top: 2px; }
+    .lado, .lado .avatar { width: 36px; }
+    .lado .avatar { height: 36px; }
+    .conteudo { font-size: 14px; line-height: 18px; }
+    .autor { font-size: 13px; line-height: 18px; }
+    .autor time { font-size: 11px; color: #6b6b73; }
+    .input-box, .input-box:focus-within { background: #000; border: 1px solid #1f1f23; border-radius: 22px; padding: 3px 4px 3px 16px; }
+    .input-box:focus-within { border-color: #35353b; }
+    .input-box textarea { font-size: 16px; }
+    .send-btn, .send-btn:hover { background: transparent; border: none; border-radius: 50%; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .msg { padding: 3px 8px; }
+      .lado, .lado .avatar { width: 30px; }
+      .lado .avatar { height: 30px; }
+      .conteudo, .autor { font-size: 13px; line-height: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -358,22 +379,9 @@
       chatScreen.classList.add('active');
       pararDeOuvir?.();
       pararDeOuvir = onValue(query(mensagens, limitToLast(50)), (snap) => {
-        const itens = [];
-        let anterior = null;
-        snap.forEach((item) => {
-          const dados = item.val();
-          const el = criarMensagem(dados, anterior);
-          el.dataset.id = item.key;
-          if (dados.uid === auth.currentUser.uid) el.dataset.minha = '1';
-          itens.push(el);
-          anterior = dados;
-        });
-        const posicao = chatArea.scrollTop;
-        chatArea.replaceChildren(...itens);
-        chatArea.scrollTop = selecionadas.size ? posicao : chatArea.scrollHeight;
-        const existentes = new Set(itens.map((el) => el.dataset.id));
-        selecionadas.forEach((id) => { if (!existentes.has(id)) selecionadas.delete(id); });
-        mostrarSelecao();
+        recebidas = [];
+        snap.forEach((item) => { recebidas.push({ id: item.key, ...item.val() }); });
+        desenhar();
       }, (erro) => alert('Erro no chat: ' + erro.message));
     }
 
@@ -421,9 +429,31 @@
     chatForm.querySelector('.send-btn').addEventListener('pointerdown', (e) => e.preventDefault());
 
     // Mensagens seguidas da mesma pessoa no mesmo minuto ficam agrupadas, como no Discord
-    // Seleção: segurar uma mensagem sua; depois, tocar para marcar ou desmarcar
+    // Seleção: segurar uma mensagem; depois, tocar para marcar ou desmarcar
     const selecionadas = new Set();
     let timer = null, inicio = null, segurou = false;
+
+    // Mensagens de outras pessoas apagadas por você ficam ocultas só neste aparelho
+    let recebidas = [];
+    let ocultas = new Set();
+    try { ocultas = new Set(JSON.parse(localStorage.getItem('ocultas')) || []); } catch {}
+
+    function desenhar() {
+      let anterior = null;
+      const itens = recebidas.filter((m) => !ocultas.has(m.id)).map((dados) => {
+        const el = criarMensagem(dados, anterior);
+        el.dataset.id = dados.id;
+        if (dados.uid === auth.currentUser.uid) el.dataset.minha = '1';
+        anterior = dados;
+        return el;
+      });
+      const posicao = chatArea.scrollTop;
+      chatArea.replaceChildren(...itens);
+      chatArea.scrollTop = selecionadas.size ? posicao : chatArea.scrollHeight;
+      const existentes = new Set(itens.map((el) => el.dataset.id));
+      selecionadas.forEach((id) => { if (!existentes.has(id)) selecionadas.delete(id); });
+      mostrarSelecao();
+    }
 
     function mostrarSelecao() {
       chatArea.querySelectorAll('.msg').forEach((el) => el.classList.toggle('sel', selecionadas.has(el.dataset.id)));
@@ -439,7 +469,7 @@
     chatArea.addEventListener('pointerdown', (e) => {
       cancelarToque();
       segurou = false;
-      const msg = e.target.closest('.msg[data-minha]');
+      const msg = e.target.closest('.msg');
       if (!msg || selecionadas.size) return;
       inicio = { x: e.clientX, y: e.clientY };
       timer = setTimeout(() => {
@@ -455,18 +485,27 @@
     chatArea.addEventListener('contextmenu', (e) => e.preventDefault());
     chatArea.addEventListener('click', (e) => {
       if (segurou) { segurou = false; return; }
-      const msg = e.target.closest('.msg[data-minha]');
+      const msg = e.target.closest('.msg');
       if (msg && selecionadas.size) alternar(msg.dataset.id);
     });
 
     $('btnVoltar').addEventListener('click', () => { selecionadas.clear(); mostrarSelecao(); });
     $('btnApagar').addEventListener('click', async () => {
-      const total = selecionadas.size;
-      if (!total || !confirm(total === 1 ? 'Apagar esta mensagem?' : `Apagar ${total} mensagens?`)) return;
+      const marcadas = [...chatArea.querySelectorAll('.msg.sel')];
+      if (!marcadas.length) return;
+      const minhas = marcadas.filter((el) => el.dataset.minha).map((el) => el.dataset.id);
+      const outras = marcadas.filter((el) => !el.dataset.minha).map((el) => el.dataset.id);
+      const aviso = [
+        minhas.length ? `${minhas.length} sua(s): apagada(s) para todos.` : '',
+        outras.length ? `${outras.length} de outras pessoas: some(m) só para você.` : ''
+      ].filter(Boolean).join('\n');
+      if (!confirm('Apagar?\n' + aviso)) return;
       try {
-        await update(mensagens, Object.fromEntries([...selecionadas].map((id) => [id, null])));
+        if (minhas.length) await update(mensagens, Object.fromEntries(minhas.map((id) => [id, null])));
+        outras.forEach((id) => ocultas.add(id));
+        try { localStorage.setItem('ocultas', JSON.stringify([...ocultas])); } catch {}
         selecionadas.clear();
-        mostrarSelecao();
+        desenhar();
       } catch (erro) {
         alert('Não foi possível apagar: ' + erro.message);
       }
