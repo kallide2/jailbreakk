@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-  <title>Chat</title>
+  <title>Jailbreakk</title>
   <style>
     * {
       margin: 0;
@@ -287,6 +287,15 @@
       .lado .avatar { height: 30px; }
       .conteudo, .autor { font-size: 13px; line-height: 16px; }
     }
+    /* Mesmo espaço por dentro, em cima e embaixo */
+    .msg, .msg.sel { padding: 8px; }
+    .autor time { vertical-align: top; }
+    .input-box, .input-box:focus-within { border-radius: 10px; padding-left: 12px; }
+    .send-btn { border-radius: 8px; }
+    .input-box textarea::placeholder { font-size: 14px; white-space: nowrap; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .msg, .msg.sel { padding: 5px 8px; }
+    }
   </style>
 </head>
 <body>
@@ -315,8 +324,8 @@
           rows="1"
           maxlength="500"
           autocomplete="off"
-          placeholder="Enviar mensagem"
-          aria-label="Enviar mensagem"
+          placeholder="Enviar mensagem em 💬・chat-admin"
+          aria-label="Enviar mensagem em 💬・chat-admin"
           enterkeyhint="send"
         ></textarea>
         <button type="submit" class="send-btn" aria-label="Enviar">
