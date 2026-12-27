@@ -296,6 +296,11 @@
     @media (orientation: landscape) and (max-height: 500px) {
       .msg, .msg.sel { padding: 5px 8px; }
     }
+    /* Folga nas laterais do campo, em pé e deitado */
+    .input-wrapper { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+    @media (orientation: landscape) {
+      .input-wrapper { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+    }
   </style>
 </head>
 <body>
@@ -324,8 +329,8 @@
           rows="1"
           maxlength="500"
           autocomplete="off"
-          placeholder="Enviar mensagem em 💬・chat-admin"
-          aria-label="Enviar mensagem em 💬・chat-admin"
+          placeholder="Conversar em 💬・chat-admin"
+          aria-label="Conversar em 💬・chat-admin"
           enterkeyhint="send"
         ></textarea>
         <button type="submit" class="send-btn" aria-label="Enviar">
