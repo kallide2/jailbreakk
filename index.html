@@ -318,7 +318,7 @@
     .msg.sel { margin-left: -2px; margin-right: -2px; }
 
     /* Tela de deslize: a tela do chat desliza para a direita, mostrando o fundo */
-    .side-panel { position: absolute; inset: 0; background: #0a0a0c; }
+    .side-panel { position: absolute; inset: 0; background: #0a0a0c; z-index: -1; }
     #chatScreen { z-index: 1; transition: transform .28s cubic-bezier(.2,.8,.2,1), border-radius .28s ease; }
     #chatScreen.aberto { border-radius: 0 22px 22px 0; overflow: hidden; box-shadow: 8px 0 24px rgba(0,0,0,.6); }
     #chatScreen.arrastando { transition: none; }
@@ -551,6 +551,7 @@
     // Deslize da esquerda para a direita abre o painel; deslize para a esquerda fecha
     const painel = document.createElement('div');
     painel.className = 'side-panel';
+    chatScreen.parentElement.style.isolation = 'isolate';
     chatScreen.parentElement.insertBefore(painel, chatScreen);
 
     const LARGURA_PAINEL = () => window.innerWidth;
