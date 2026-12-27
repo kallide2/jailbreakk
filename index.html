@@ -728,7 +728,12 @@
       painelMidia.classList.toggle('aberto', estado);
       btnMais.classList.toggle('aberto', estado);
     }
-    btnMais.addEventListener('click', () => alternarMidia());
+    // Ao tocar no +, abre a galeria do aparelho direto
+    btnMais.addEventListener('click', () => {
+      const abrir = !painelMidia.classList.contains('aberto');
+      alternarMidia(abrir);
+      if (abrir) entradaFoto.click();
+    });
     messageInput.addEventListener('focus', () => alternarMidia(false));
     entradaFoto.addEventListener('change', () => montarGrade([...entradaFoto.files]));
     painelMidia.querySelector('[data-acao="fotos"]').addEventListener('click', () => entradaFoto.click());
