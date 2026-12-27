@@ -613,6 +613,7 @@
     function definirAberto(estado) {
       aberto = estado;
       posicionar(estado ? LARGURA_PAINEL() : 0, true);
+      chatScreen.style.visibility = estado ? 'hidden' : '';
     }
 
     [chatScreen, painel].forEach((el) => el.addEventListener('touchstart', (e) => {
@@ -790,6 +791,13 @@
       }
     });
 
+    // Cor fixa para cada pessoa, sempre a mesma
+    function corDoNome(uid) {
+      let soma = 0;
+      for (const ch of uid) soma = (soma * 31 + ch.charCodeAt(0)) % 360;
+      return `hsl(${soma}, 75%, 72%)`;
+    }
+
     function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
       const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
         && Math.floor(criadoEm / 60000) === Math.floor(anterior.criadoEm / 60000);
@@ -817,6 +825,7 @@
 
         const autor = document.createElement('span');
         autor.className = 'autor';
+        autor.style.color = corDoNome(uid);
         autor.append(nome, hora);
         lado.append(avatar);
         conteudo.append(autor);
