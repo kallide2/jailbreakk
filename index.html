@@ -316,7 +316,7 @@
 
       if (token && volta.get('state') === localStorage.getItem('state')) {
         localStorage.removeItem('state');
-        const resposta = await fetch('https://discord.com/api/users/@me', {
+        const resposta = await fetch('/discord/users/@me', {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (!resposta.ok) throw new Error('O Discord recusou o acesso.');
