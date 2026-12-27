@@ -356,6 +356,17 @@
     .grade-midia::-webkit-scrollbar { display: none; }
     .acoes-midia { justify-content: center; gap: 64px; }
     .foto-msg { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 12px; margin-top: 4px; }
+    /* Celular deitado: grade menor, quadrados certos e painel compacto */
+    .celula { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .midia.aberto { max-height: 210px; }
+      .grade-midia { grid-template-columns: repeat(8, 1fr); grid-auto-rows: auto; max-height: 108px; gap: 4px; }
+      .midia-interno { padding-top: 6px; padding-bottom: 4px; }
+      .puxador { margin-bottom: 6px; }
+      .acoes-midia { margin-top: 6px; }
+      .acao-midia { flex-direction: row; gap: 6px; min-width: 0; font-size: 12px; }
+      .acao-midia svg { width: 18px; height: 18px; }
+    }
   </style>
 </head>
 <body>
