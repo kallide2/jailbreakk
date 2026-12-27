@@ -301,6 +301,18 @@
     @media (orientation: landscape) {
       .input-wrapper { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
     }
+    /* Seleção contínua, sem espaço entre as mensagens */
+    .msg, .msg.sel { border: 0; }
+    .msg.sel { background: #111114; }
+    .msg.sel + .msg.sel { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+    .msg.sel:has(+ .msg.sel) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+    /* Barra de seleção compacta */
+    .top-bar.selecionando { padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+    .top-bar.selecionando .acao { width: 32px; height: 32px; flex-shrink: 0; }
+    .top-bar .acao svg { width: 20px; height: 20px; }
+    .top-bar.selecionando .contador { margin-left: 4px; font-size: 16px; }
+    .top-bar .lixeira { margin-left: auto; color: #fff; }
   </style>
 </head>
 <body>
