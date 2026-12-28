@@ -881,13 +881,16 @@
         { urls: 'stun:stun1.l.google.com:19302' }
       ]
     };
+    const MIC_OPCOES = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
     const vozRef = ref(banco, 'voz');
 
-    let canalAtual = null;
-    let presenca = {};
-    let streamLocal = null, ctxAudio = null, timerAnalise = null;
+    let canalAtual = null;        // canal em que o usuário está agora
+    let presenca = {};            // espelho do Firebase: voz/{canal}/{uid}
+    let streamLocal = null;       // microfone (mantido ao trocar de canal)
+    let ctxAudio = null, timerAnalise = null;
     let mudo = false, vozIniciada = false;
-    let inscricoes = [];
+    let inscricoes = [];          // listeners ativos apenas no canal atual
+    let filaVoz = Promise.resolve();
     const pcs = new Map();
     const filaIce = new Map();
     const audios = new Map();
@@ -949,6 +952,8 @@
     }
 
     listaCanais.addEventListener('click', (e) => {
+      // Toque do usuário: destrava a reprodução de áudio dos outros participantes
+      audios.forEach((a) => a.play().catch(() => {}));
       const canal = e.target.closest('.canal');
       if (canal) { entrarOuSair(Number(canal.dataset.canal)); return; }
       if (e.target.closest('.avatar-voz.eu')) alternarMudo();
@@ -966,30 +971,54 @@
       renderizarCanais();
     }
 
-    // Fila: cada clique espera o anterior terminar, evitando presença presa em outro canal
-    let filaVoz = Promise.resolve();
+    function pedirMicrofone() {
+      return navigator.mediaDevices.getUserMedia(MIC_OPCOES).catch(() => null);
+    }
+
+    function pararTracks(stream) {
+      stream?.getTracks().forEach((t) => t.stop());
+    }
+
+    // Cada clique entra numa fila: uma troca só começa depois da anterior terminar
     function entrarOuSair(n) {
-      filaVoz = filaVoz.then(() => trocarCanal(n)).catch(console.error);
+      // Pede o microfone já no clique (gesto do usuário), quando ainda não há um
+      const micPendente = canalAtual !== n && !streamLocal ? pedirMicrofone() : null;
+      filaVoz = filaVoz.then(() => trocarCanal(n, micPendente)).catch(console.error);
       return filaVoz;
     }
 
-    async function trocarCanal(n) {
-      if (canalAtual === n) return sair();
-      if (canalAtual) await sair();
-      const uid = eu();
-      if (!uid || !perfil) return;
-
-      try {
-        streamLocal = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-        });
-      } catch {
-        alert('Permita o uso do microfone para entrar na call.');
+    async function trocarCanal(n, micPendente) {
+      // Mesmo canal: sai da call e desliga o microfone
+      if (canalAtual === n) {
+        await sairDoCanal();
+        pararTracks(streamLocal);
+        streamLocal = null;
+        mudo = false;
+        renderizarCanais();
+        if (micPendente) pararTracks(await micPendente);
         return;
       }
 
+      // Outro canal: sai do atual, mantendo o microfone, e entra no novo
+      if (canalAtual) await sairDoCanal();
+
+      if (!streamLocal) {
+        const stream = await (micPendente || pedirMicrofone());
+        if (!stream) {
+          alert('Permita o uso do microfone para entrar na call.');
+          return;
+        }
+        streamLocal = stream;
+      } else if (micPendente) {
+        pararTracks(await micPendente);
+      }
+
+      const uid = eu();
+      if (!uid || !perfil) return;
+
       canalAtual = n;
-      mudo = false;
+      streamLocal.getAudioTracks().forEach((t) => { t.enabled = !mudo; });
+
       const minha = ref(banco, `voz/${n}/${uid}`);
       onDisconnect(minha).remove();
 
@@ -1004,7 +1033,7 @@
         nome: perfil.nome,
         foto: perfil.foto,
         entradaEm: serverTimestamp(),
-        mudo: false,
+        mudo,
         falando: false
       });
       iniciarMedidor(n, uid);
@@ -1020,9 +1049,10 @@
       renderizarCanais();
     }
 
-    async function sair() {
-      if (!canalAtual) return;
+    // Sai do canal atual (presença, conexões e análise), mantendo o microfone
+    async function sairDoCanal() {
       const n = canalAtual;
+      if (!n) return;
       const uid = eu();
       canalAtual = null;
       inscricoes.splice(0).forEach((cancelar) => cancelar());
@@ -1031,13 +1061,10 @@
       timerAnalise = null;
       ctxAudio?.close().catch(() => {});
       ctxAudio = null;
-      streamLocal?.getTracks().forEach((t) => t.stop());
-      streamLocal = null;
-      mudo = false;
       if (uid) {
         const minhaSaida = ref(banco, `voz/${n}/${uid}`);
         onDisconnect(minhaSaida).cancel();
-        remove(minhaSaida).catch(() => {});
+        await remove(minhaSaida).catch(() => {});
       }
       renderizarCanais();
     }
@@ -1049,7 +1076,7 @@
       update(ref(banco, `voz/${canalAtual}/${eu()}`), { mudo, falando: false }).catch(() => {});
     }
 
-    // Detecta quando a pessoa fala e atualiza a borda verde
+    // Detecta quando a pessoa fala e atualiza a borda do avatar
     function iniciarMedidor(n, uid) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       ctxAudio = new Ctx();
@@ -1074,6 +1101,7 @@
     }
 
     function criarPC(outro, iniciador) {
+      if (!streamLocal) return null;
       const pc = new RTCPeerConnection(RTC_CONFIG);
       pcs.set(outro, pc);
       filaIce.set(outro, []);
@@ -1114,6 +1142,7 @@
       try {
         if (tipo === 'offer') {
           const pc = pcs.get(de) || criarPC(de, false);
+          if (!pc) return;
           await pc.setRemoteDescription(dados);
           await drenarIce(de);
           await pc.setLocalDescription(await pc.createAnswer());
@@ -1260,12 +1289,12 @@
 
       if (texto) conteudo.append(texto);
       if (imagem) {
-        const foto = document.createElement('img');
-        foto.className = 'foto-msg';
-        foto.alt = 'Foto';
-        foto.loading = 'lazy';
-        foto.src = imagem;
-        conteudo.append(foto);
+        const fotoEl = document.createElement('img');
+        fotoEl.className = 'foto-msg';
+        fotoEl.alt = 'Foto';
+        fotoEl.loading = 'lazy';
+        fotoEl.src = imagem;
+        conteudo.append(fotoEl);
       }
       msg.append(lado, conteudo);
       return msg;
