@@ -16,7 +16,7 @@
       width: 100%;
       height: 100%;
       height: 100dvh;
-      background-color: #0e0f12;
+      background-color: #000;
       color: #ededed;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       overflow: hidden;
@@ -284,7 +284,7 @@
       position: fixed;
       inset: 0;
       z-index: 1;
-      background-color: #0e0f12; /* Cinza escuro da barra lateral */
+      background-color: #000;
       display: flex;
       padding-top: env(safe-area-inset-top);
       padding-bottom: 0;
@@ -297,15 +297,15 @@
     .dc-rail {
       width: 68px;
       flex-shrink: 0;
-      background-color: #0e0f12;
+      background-color: #000;
     }
 
     .dc-surface {
       flex: 1;
       min-width: 0;
-      background-color: #16171a; /* Cinza mais claro do painel principal */
+      background-color: #121214; /* cinza escuro, igual ao print */
       border-top-left-radius: 22px;
-      border-bottom-left-radius: 22px;
+      border-bottom-left-radius: 0;
       overflow: hidden;
     }
 
@@ -340,6 +340,15 @@
     .autor { color: #ffffff !important; }
     /* Mensagens começam de baixo, acima do campo */
     .chat-area > .msg:first-child { margin-top: auto !important; }
+    /* Indicador de digitação */
+    .digitando { display: none; align-items: center; gap: 8px; padding: 4px 16px 2px max(16px, env(safe-area-inset-left)); font-size: 12px; line-height: 16px; color: #8b8b94; background: #000; }
+    .digitando.ativo { display: flex; }
+    .digitando .pontos { display: inline-flex; gap: 3px; }
+    .digitando .pontos i { width: 5px; height: 5px; border-radius: 50%; background: #8b8b94; animation: pontoPulo 1.2s infinite ease-in-out; }
+    .digitando .pontos i:nth-child(2) { animation-delay: .15s; }
+    .digitando .pontos i:nth-child(3) { animation-delay: .3s; }
+    .digitando .texto strong { color: #e4e4e7; font-weight: 600; }
+    @keyframes pontoPulo { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
   </style>
 </head>
 <body>
@@ -392,7 +401,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
     import { getAuth, signInAnonymously }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
-    import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update }
+    import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update, onDisconnect, remove }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -407,7 +416,9 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const mensagens = ref(getDatabase(app), 'mensagens');
+    const banco = getDatabase(app);
+    const mensagens = ref(banco, 'mensagens');
+    const digitandoRef = ref(banco, 'digitando');
 
     const $ = (id) => document.getElementById(id);
     const loginScreen = $('loginScreen'), chatScreen = $('chatScreen'), discordBtn = $('discordBtn');
@@ -750,6 +761,63 @@
       for (const ch of uid) soma = (soma * 31 + ch.charCodeAt(0)) % 360;
       return `hsl(${soma}, 75%, 72%)`;
     }
+
+    // Indicador "fulano está digitando..."
+    const hudDigitando = document.createElement('div');
+    hudDigitando.className = 'digitando';
+    hudDigitando.innerHTML = '<span class="pontos"><i></i><i></i><i></i></span><span class="texto"></span>';
+    messageInput.closest('.input-wrapper').before(hudDigitando);
+
+    let digitandoLista = {};
+    let meuTimer = null, ultimoAviso = 0;
+
+    function avisarDigitando(ativo) {
+      const user = auth.currentUser;
+      if (!user || !perfil) return;
+      const alvo = ref(banco, `digitando/${user.uid}`);
+      if (ativo) {
+        onDisconnect(alvo).remove();
+        set(alvo, { nome: perfil.nome, criadoEm: Date.now() }).catch(() => {});
+      } else {
+        remove(alvo).catch(() => {});
+      }
+    }
+
+    function atualizarDigitando() {
+      const meu = auth.currentUser?.uid;
+      const agora = Date.now();
+      const nomes = Object.entries(digitandoLista)
+        .filter(([uid, v]) => uid !== meu && v && agora - v.criadoEm < 6000)
+        .map(([, v]) => v.nome);
+      const texto = hudDigitando.querySelector('.texto');
+      if (!nomes.length) {
+        hudDigitando.classList.remove('ativo');
+        texto.replaceChildren();
+        return;
+      }
+      const destaque = (nome) => { const b = document.createElement('strong'); b.textContent = nome; return b; };
+      let partes;
+      if (nomes.length === 1) partes = [destaque(nomes[0]), ' está desabafando…'];
+      else if (nomes.length === 2) partes = [destaque(nomes[0]), ' e ', destaque(nomes[1]), ' estão desabafando…'];
+      else partes = ['Várias pessoas estão desabafando…'];
+      texto.replaceChildren(...partes);
+      hudDigitando.classList.add('ativo');
+    }
+
+    onValue(digitandoRef, (snap) => { digitandoLista = snap.val() || {}; atualizarDigitando(); });
+    setInterval(atualizarDigitando, 2000);
+
+    messageInput.addEventListener('input', () => {
+      clearTimeout(meuTimer);
+      if (messageInput.value.trim()) {
+        if (Date.now() - ultimoAviso > 2000) { ultimoAviso = Date.now(); avisarDigitando(true); }
+        meuTimer = setTimeout(() => avisarDigitando(false), 2500);
+      } else {
+        avisarDigitando(false);
+      }
+    });
+    messageInput.addEventListener('blur', () => { clearTimeout(meuTimer); avisarDigitando(false); });
+    chatForm.addEventListener('submit', () => { clearTimeout(meuTimer); avisarDigitando(false); });
 
     function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
       const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
