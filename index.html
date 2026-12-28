@@ -25,15 +25,8 @@
       text-size-adjust: 100%;
     }
 
-    .screen {
-      display: none;
-      width: 100%;
-      height: 100%;
-    }
-
-    .screen.active {
-      display: flex;
-    }
+    .screen { display: none; width: 100%; height: 100%; }
+    .screen.active { display: flex; }
 
     .login-screen {
       background-color: #000000;
@@ -58,7 +51,6 @@
       cursor: pointer;
       transition: opacity 0.2s ease, transform 0.1s ease;
     }
-
     .discord-btn:hover { opacity: 0.9; }
     .discord-btn:active { transform: scale(0.96); }
 
@@ -82,10 +74,7 @@
       border-radius: 22px 0 0 22px;
       box-shadow: -8px 0 28px rgba(0, 0, 0, 0.75);
     }
-
-    .app-container.arrastando {
-      transition: none;
-    }
+    .app-container.arrastando { transition: none; }
 
     .chat-overlay {
       display: none;
@@ -94,10 +83,7 @@
       z-index: 99;
       background: transparent;
     }
-
-    .app-container.aberto .chat-overlay {
-      display: block;
-    }
+    .app-container.aberto .chat-overlay { display: block; }
 
     .top-bar {
       width: 100%;
@@ -128,7 +114,6 @@
       scroll-behavior: smooth;
       background-color: #000;
     }
-
     .chat-area::-webkit-scrollbar { width: 4px; }
     .chat-area::-webkit-scrollbar-thumb { background-color: #2c2c34; border-radius: 4px; }
     .chat-area > .msg:first-child { margin-top: auto; }
@@ -151,11 +136,7 @@
       padding: 3px 4px 3px 12px;
       transition: border-color 0.2s ease, background-color 0.2s ease;
     }
-
-    .input-box:focus-within {
-      background: #000;
-      border-color: #35353b;
-    }
+    .input-box:focus-within { background: #000; border-color: #35353b; }
 
     .input-box textarea {
       flex: 1;
@@ -172,7 +153,6 @@
       line-height: 20px;
       font-family: inherit;
     }
-
     .input-box textarea::placeholder {
       color: #71717a;
       font-size: 14px;
@@ -194,7 +174,6 @@
       margin-left: 8px;
       flex-shrink: 0;
     }
-
     .send-btn:active { transform: scale(0.94); }
     .send-btn svg { width: 17px; height: 17px; fill: currentColor; }
 
@@ -202,7 +181,7 @@
       display: flex;
       gap: 10px;
       flex-shrink: 0;
-      padding: 8px 8px 8px 3px;
+      padding: 1px 8px 1px 3px;
       border: 0;
       border-radius: 8px;
       user-select: none;
@@ -211,8 +190,7 @@
       margin-left: -2px;
       margin-right: -2px;
     }
-
-    .msg.inicio { margin-top: 6px; }
+    .msg.inicio { margin-top: 0; padding-top: 10px; }
     .msg.sel { background: #111114; }
     .msg.sel + .msg.sel { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
     .msg.sel:has(+ .msg.sel) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
@@ -220,7 +198,7 @@
     .lado { width: 36px; flex-shrink: 0; }
     .lado .avatar { width: 36px; height: 36px; border-radius: 50%; display: block; background: #232329; }
     .conteudo { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: #ededed; overflow-wrap: anywhere; white-space: pre-wrap; }
-    .autor { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: #f4f4f5; white-space: normal; }
+    .autor { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: #ffffff; white-space: normal; }
     .autor time { margin-left: 8px; font-size: 11px; font-weight: 400; color: #6b6b73; vertical-align: top; }
 
     .top-bar .acao, .contador { display: none; }
@@ -279,7 +257,7 @@
     .entrada-oculta { display: none; }
     .foto-msg { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 12px; margin-top: 4px; }
 
-    /* ================= PAINEL LIMPO (CINZA ESCURO E CINZA CLARO) ================= */
+    /* ================= PAINEL LATERAL ================= */
     .side-panel {
       position: fixed;
       inset: 0;
@@ -296,9 +274,43 @@
 
     .dc-rail {
       width: 68px;
+      min-width: 68px;
       flex-shrink: 0;
       background-color: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0 0 max(14px, env(safe-area-inset-bottom));
+      box-sizing: border-box;
+      position: relative;
+      z-index: 2;
     }
+    .dc-topo { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+    .dc-icone {
+      width: 46px;
+      height: 46px;
+      min-width: 46px;
+      min-height: 46px;
+      flex-shrink: 0;
+      border: 1px solid #222226;
+      border-radius: 16px;
+      background: #111113;
+      color: #b5b5bd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      transition: border-radius .2s ease, background-color .2s ease, color .2s ease;
+    }
+    .dc-icone:hover { border-radius: 12px; color: #fff; }
+    .dc-icone:active { transform: scale(0.94); }
+    .dc-icone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .dc-icone.dc-ativo { background: #111113; border-color: #222226; color: #fff; border-radius: 16px; }
+    .dc-icone.dc-ativo svg { fill: currentColor; stroke: none; }
+    .dc-mais { color: #3ba55d; }
+    .dc-mais:hover { color: #57d17d; }
 
     .dc-surface {
       flex: 1;
@@ -311,38 +323,9 @@
       border-top: 1px solid #44454c;
     }
 
-    @media (orientation: landscape) {
-      .input-wrapper { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-      .midia-interno { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-    }
+    .marca-aside { display: none; }
 
-    @media (orientation: landscape) and (max-height: 500px) {
-      .top-bar { min-height: 0; height: 28px; padding-top: 0; padding-bottom: 0; }
-      .chat-area { padding-top: 6px; padding-bottom: 6px; }
-      .msg { gap: 10px; padding: 5px 8px; }
-      .msg.inicio { margin-top: 8px; }
-      .lado, .lado .avatar { width: 30px; }
-      .lado .avatar { height: 30px; }
-      .conteudo, .autor { font-size: 13px; line-height: 16px; }
-      .input-wrapper { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
-      .input-box { padding-top: 3px; padding-bottom: 3px; }
-      .input-box textarea { max-height: 72px; }
-      .send-btn { width: 32px; height: 32px; }
-      .midia.aberto { max-height: 210px; }
-      .grade-midia { grid-template-columns: repeat(8, 1fr); grid-auto-rows: auto; max-height: 108px; gap: 4px; }
-      .midia-interno { padding-top: 6px; padding-bottom: 4px; }
-      .puxador { margin-bottom: 6px; }
-      .acoes-midia { margin-top: 6px; }
-      .acao-midia { flex-direction: row; gap: 6px; min-width: 0; font-size: 12px; }
-      .acao-midia svg { width: 18px; height: 18px; }
-    }
-    /* Espaçamento compacto entre mensagens */
-    .msg { padding-top: 1px !important; padding-bottom: 1px !important; }
-    .msg.inicio { margin-top: 0 !important; padding-top: 10px !important; }
-    .autor { color: #ffffff !important; }
-    /* Mensagens começam de baixo, acima do campo */
-    .chat-area > .msg:first-child { margin-top: auto !important; }
-    /* Indicador de digitação */
+    /* Digitando */
     .digitando { display: none; align-items: center; gap: 8px; padding: 4px 16px 2px max(16px, env(safe-area-inset-left)); font-size: 12px; line-height: 16px; color: #8b8b94; background: #000; }
     .digitando.ativo { display: flex; }
     .digitando .pontos { display: inline-flex; gap: 3px; }
@@ -351,27 +334,43 @@
     .digitando .pontos i:nth-child(3) { animation-delay: .3s; }
     .digitando .texto strong { color: #e4e4e7; font-weight: 600; }
     @keyframes pontoPulo { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
-    /* Barra de ícones fora do painel */
-    .dc-rail { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 0 0 max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; }
-    .dc-topo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .dc-icone { width: 46px; height: 46px; border: 1px solid #222226; border-radius: 16px; background: #111113; color: #b5b5bd; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; transition: border-radius .2s ease, background-color .2s ease, color .2s ease; }
-    .dc-icone:hover { border-radius: 12px; color: #fff; }
-    .dc-icone:active { transform: scale(0.94); }
-    .dc-icone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .dc-icone.dc-ativo { background: #111113; border-color: #222226; color: #fff; border-radius: 16px; }
-    .dc-icone.dc-ativo svg { fill: currentColor; stroke: none; }
-    .dc-mais { color: #3ba55d; }
-    .dc-mais:hover { color: #57d17d; }
-    /* Garante que os botões da barra fiquem visíveis fora do painel */
-    .dc-rail { position: relative; z-index: 2; width: 68px; min-width: 68px; flex-shrink: 0; }
-    .dc-topo { width: 100%; }
-    .dc-icone { flex-shrink: 0; min-width: 46px; min-height: 46px; }
+
+    /* ================= CANAIS DE VOZ (só celular deitado) ================= */
+    .lista-canais { display: none; }
+
+    @media (orientation: landscape) {
+      .input-wrapper { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+      .midia-interno { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+      .midia.aberto { max-height: 210px; }
+      .grade-midia { grid-template-columns: repeat(8, 1fr); grid-auto-rows: auto; max-height: 108px; gap: 4px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .top-bar { min-height: 0; height: 28px; padding-top: 0; padding-bottom: 0; }
+      .chat-area { padding-top: 6px; padding-bottom: 6px; }
+      .msg { gap: 10px; padding: 5px 8px; }
+      .msg.inicio { margin-top: 0; padding-top: 8px; }
+      .lado, .lado .avatar { width: 30px; }
+      .lado .avatar { height: 30px; }
+      .conteudo, .autor { font-size: 13px; line-height: 16px; }
+      .input-wrapper { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+      .input-box { padding-top: 3px; padding-bottom: 3px; }
+      .input-box textarea { max-height: 72px; }
+      .send-btn { width: 32px; height: 32px; }
+      .puxador { margin-bottom: 6px; }
+      .acoes-midia { margin-top: 6px; }
+      .acao-midia { flex-direction: row; gap: 6px; min-width: 0; font-size: 12px; }
+      .acao-midia svg { width: 18px; height: 18px; }
+    }
+
     /* Celular deitado: layout fixo, sem animação de deslize */
     @media (orientation: landscape) {
       .app-container {
         transform: none !important;
         top: 50px !important;
         left: 25% !important;
+        right: 0 !important;
+        width: auto !important;
         height: calc(100dvh - 50px) !important;
         box-sizing: border-box;
         border-top: 1px solid #44454c;
@@ -379,56 +378,111 @@
         border-radius: 22px 0 0 0 !important;
         box-shadow: none !important;
         transition: none !important;
+        overflow: visible !important;
       }
       .app-container.aberto,
       .app-container.arrastando { border-radius: 22px 0 0 0 !important; box-shadow: none !important; }
-      .chat-overlay { display: none !important; }
-    }
-    /* Nome e ícone do servidor no topo do chat */
-    .marca-servidor { margin: 0 auto; display: flex; align-items: center; gap: 8px; pointer-events: none; }
-    .marca-servidor img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; display: block; }
-    .marca-servidor span { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: #e4e4e7; }
-    .top-bar.selecionando .marca-servidor { display: none; }
-    /* Marca do servidor acima da linha, e linha vertical separando o chat */
-    .marca-aside { display: none; position: absolute; top: 0; left: 68px; right: 0; height: 50px; padding-left: calc(25% - 68px); padding-bottom: 9px; align-items: flex-end; justify-content: center; gap: 8px; pointer-events: none; border-bottom: 1px solid #44454c; box-sizing: border-box; }
-    .marca-aside img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; display: block; }
-    .marca-aside span { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: #e4e4e7; }
-    @media (orientation: landscape) {
-      .top-bar .marca-servidor { display: none; }
-      .top-bar { border-bottom: none !important; }
-      .marca-aside { display: flex; }
-    }
-    /* Deitado: sem linhas horizontais nem curvas perto da linha vertical; chat cabe na tela */
-    @media (orientation: landscape) {
-      .app-container {
-        width: auto !important;
-        right: 0 !important;
-        border-top: none !important;
-        border-left: none !important;
-        border-radius: 0 !important;
-      }
-      .app-container.aberto,
-      .app-container.arrastando { border-radius: 0 !important; }
-      .dc-surface {
-        border-top: none !important;
-        border-top-left-radius: 0 !important;
-        border-bottom-left-radius: 0 !important;
-      }
-    }
-    @media (orientation: landscape) {
-      .app-container { overflow: visible !important; }
       .app-container::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; width: 1px; background: #44454c; }
+      .chat-overlay { display: none !important; }
+      .top-bar { border-bottom: none !important; border-top-left-radius: 22px; }
+      .dc-surface { border-top: none !important; border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+      .app-container .top-bar { border-top-left-radius: 22px; }
     }
-    /* Canais de voz: só no celular deitado */
-    .lista-canais { display: none; }
+
     @media (orientation: landscape) {
-      .lista-canais { display: flex; flex-direction: column; gap: 6px; position: absolute; top: 64px; left: 84px; width: calc(25% - 100px); }
-      .canal { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-radius: 8px; color: #8b8b94; font-size: 14px; font-weight: 500; letter-spacing: .02em; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+      .side-panel { padding-top: 0; }
+      .marca-aside {
+        display: flex;
+        position: absolute;
+        top: 0;
+        left: 68px;
+        right: 0;
+        height: 50px;
+        padding-left: calc(25% - 68px);
+        padding-bottom: 9px;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 8px;
+        pointer-events: none;
+        border-bottom: 1px solid #44454c;
+        box-sizing: border-box;
+      }
+      .marca-aside img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; display: block; }
+      .marca-aside span { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: #e4e4e7; }
+
+      .lista-canais {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        position: absolute;
+        top: 64px;
+        left: 84px;
+        width: calc(25% - 100px);
+        overflow-y: auto;
+        max-height: calc(100dvh - 120px);
+        scrollbar-width: none;
+      }
+      .lista-canais::-webkit-scrollbar { display: none; }
+
+      .canal-bloco { display: flex; flex-direction: column; gap: 4px; }
+      .canal {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 6px;
+        border-radius: 8px;
+        color: #8b8b94;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: .02em;
+        cursor: pointer;
+        transition: background-color .15s ease, color .15s ease;
+      }
       .canal:hover { background: #111113; color: #e4e4e7; }
+      .canal.ativo { background: #111113; color: #f4f4f5; }
       .canal .icones { display: inline-flex; gap: 2px; }
       .canal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-      .canal .separador { opacity: .6; }
-      .canal .nome sup { font-size: 9px; margin-left: 2px; }
+      .canal .nome { white-space: nowrap; }
+      .canal .tempo {
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 500;
+        color: #3ba55d;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .participantes { display: flex; flex-direction: column; gap: 4px; padding-left: 28px; }
+      .participante { display: flex; align-items: center; gap: 8px; padding: 2px 4px; min-width: 0; }
+      .avatar-voz {
+        position: relative;
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        padding: 1px;
+        box-sizing: border-box;
+        transition: border-color .12s ease;
+      }
+      .avatar-voz img { width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: cover; }
+      .avatar-voz.falando { border-color: #3ba55d; }
+      .avatar-voz.eu { cursor: pointer; }
+      .avatar-voz .mic {
+        position: absolute;
+        right: -5px;
+        bottom: -5px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #111113;
+        color: #b5b5bd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .avatar-voz .mic svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .avatar-voz .mic.mudo { color: #ed4245; }
+      .nome-voz { font-size: 12px; color: #b5b5bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
   </style>
 </head>
@@ -438,7 +492,7 @@
     <button type="button" class="discord-btn" id="discordBtn">Continue with Discord</button>
   </section>
 
-  <!-- PAINEL LATERAL LIMPO (CINZA ESCURO + CINZA CLARO) -->
+  <!-- PAINEL LATERAL -->
   <aside class="side-panel" id="sidePanel" aria-label="Menu lateral">
     <div class="dc-rail">
       <div class="dc-topo">
@@ -451,6 +505,10 @@
       </div>
     </div>
     <div class="dc-surface"></div>
+    <div class="marca-aside">
+      <img src="servericon.png" alt="">
+      <span>VOID</span>
+    </div>
   </aside>
 
   <section class="screen app-container" id="chatScreen">
@@ -491,7 +549,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
     import { getAuth, signInAnonymously }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
-    import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update, onDisconnect, remove }
+    import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update, onDisconnect, remove, onChildAdded, onChildRemoved }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -544,6 +602,7 @@
         snap.forEach((item) => { recebidas.push({ id: item.key, ...item.val() }); });
         desenhar();
       }, (erro) => alert('Erro no chat: ' + erro.message));
+      iniciarVoz();
     }
 
     async function iniciar() {
@@ -587,8 +646,9 @@
 
     chatForm.querySelector('.send-btn').addEventListener('pointerdown', (e) => e.preventDefault());
 
+    /* ================= SELEÇÃO E APAGAR MENSAGENS ================= */
     const selecionadas = new Set();
-    let timer = null, inicio = null, segurou = false, tipoPonteiro = '';
+    let timer = null, inicioToque = null, segurou = false, tipoPonteiro = '';
     let recebidas = [];
     let ocultas = new Set();
     try { ocultas = new Set(JSON.parse(localStorage.getItem('ocultas')) || []); } catch {}
@@ -598,7 +658,7 @@
       const itens = recebidas.filter((m) => !ocultas.has(m.id)).map((dados) => {
         const el = criarMensagem(dados, anterior);
         el.dataset.id = dados.id;
-        if (dados.uid === auth.currentUser.uid) el.dataset.minha = '1';
+        if (dados.uid === auth.currentUser?.uid) el.dataset.minha = '1';
         anterior = dados;
         return el;
       });
@@ -628,7 +688,7 @@
       if (e.button !== 0) return;
       const msg = e.target.closest('.msg');
       if (!msg || selecionadas.size) return;
-      inicio = { x: e.clientX, y: e.clientY };
+      inicioToque = { x: e.clientX, y: e.clientY };
       timer = setTimeout(() => {
         segurou = true;
         navigator.vibrate?.(30);
@@ -636,7 +696,7 @@
       }, 450);
     });
     chatArea.addEventListener('pointermove', (e) => {
-      if (inicio && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 10) cancelarToque();
+      if (inicioToque && Math.hypot(e.clientX - inicioToque.x, e.clientY - inicioToque.y) > 10) cancelarToque();
     });
     ['pointerup', 'pointercancel', 'scroll'].forEach((tipo) => chatArea.addEventListener(tipo, cancelarToque));
     chatArea.addEventListener('contextmenu', (e) => {
@@ -852,40 +912,21 @@
       return `hsl(${soma}, 75%, 72%)`;
     }
 
-    // Nome e ícone do servidor (ícone: servericon.png, na mesma pasta do index.html)
+    /* ================= MARCA DO SERVIDOR NO TOPO ================= */
     const marcaServidor = document.createElement('div');
     marcaServidor.className = 'marca-servidor';
     marcaServidor.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
     marcaServidor.querySelector('img').addEventListener('error', (e) => e.target.remove());
     $('topBar').append(marcaServidor);
 
-    // Canais de voz (deitado), na área à esquerda da linha vertical
-    const listaCanais = document.createElement('div');
-    listaCanais.className = 'lista-canais';
-    const iconeVoz = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>';
-    const iconeVozOndas = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg>';
-    listaCanais.innerHTML = [1, 2, 3].map((n) => `
-      <div class="canal">
-        <span class="icones">${iconeVoz}${iconeVozOndas}</span>
-        <span class="separador">•</span>
-        <span class="nome">BATE PAPO<sup>${n}</sup></span>
-      </div>`).join('');
-    sidePanel.append(listaCanais);
-
-    const marcaAside = document.createElement('div');
-    marcaAside.className = 'marca-aside';
-    marcaAside.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
-    marcaAside.querySelector('img').addEventListener('error', (e) => e.target.remove());
-    sidePanel.append(marcaAside);
-
-    // Indicador "fulano está digitando..."
+    /* ================= DIGITANDO ================= */
     const hudDigitando = document.createElement('div');
     hudDigitando.className = 'digitando';
     hudDigitando.innerHTML = '<span class="pontos"><i></i><i></i><i></i></span><span class="texto"></span>';
     messageInput.closest('.input-wrapper').before(hudDigitando);
 
     let digitandoLista = {};
-    let meuTimer = null, ultimoAviso = 0;
+    let manterDigitando = null;
 
     function avisarDigitando(ativo) {
       const user = auth.currentUser;
@@ -923,8 +964,6 @@
     onValue(digitandoRef, (snap) => { digitandoLista = snap.val() || {}; atualizarDigitando(); });
     setInterval(atualizarDigitando, 2000);
 
-    // Ao tocar no campo, já aparece "está miando..." para os outros
-    let manterDigitando = null;
     function iniciarDigitando() {
       avisarDigitando(true);
       clearInterval(manterDigitando);
@@ -933,7 +972,6 @@
     function pararDigitando() {
       clearInterval(manterDigitando);
       manterDigitando = null;
-      clearTimeout(meuTimer);
       avisarDigitando(false);
     }
     messageInput.addEventListener('focus', iniciarDigitando);
@@ -943,6 +981,7 @@
     });
     chatForm.addEventListener('submit', pararDigitando);
 
+    /* ================= MENSAGENS ================= */
     function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
       const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
         && Math.floor(criadoEm / 60000) === Math.floor(anterior.criadoEm / 60000);
@@ -978,12 +1017,12 @@
 
       if (texto) conteudo.append(texto);
       if (imagem) {
-        const foto = document.createElement('img');
-        foto.className = 'foto-msg';
-        foto.alt = 'Foto';
-        foto.loading = 'lazy';
-        foto.src = imagem;
-        conteudo.append(foto);
+        const fotoEl = document.createElement('img');
+        fotoEl.className = 'foto-msg';
+        fotoEl.alt = 'Foto';
+        fotoEl.loading = 'lazy';
+        fotoEl.src = imagem;
+        conteudo.append(fotoEl);
       }
       msg.append(lado, conteudo);
       return msg;
@@ -1023,6 +1062,276 @@
         alert('Mensagem não enviada. Tente novamente.');
       }
     });
+
+    /* ================= CANAIS DE VOZ ================= */
+    const CANAIS_VOZ = [1, 2, 3];
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+    const vozRef = ref(banco, 'voz');
+
+    let canalAtual = null;
+    let presenca = {};
+    let streamLocal = null, ctxAudio = null, timerAnalise = null;
+    let mudo = false, vozIniciada = false;
+    let inscricoes = [];
+    const pcs = new Map();
+    const filaIce = new Map();
+    const audios = new Map();
+    const eu = () => auth.currentUser?.uid;
+
+    const audiosBox = document.createElement('div');
+    audiosBox.style.display = 'none';
+    document.body.append(audiosBox);
+
+    const listaCanais = document.createElement('div');
+    listaCanais.className = 'lista-canais';
+    sidePanel.append(listaCanais);
+
+    const svg = (corpo) => `<svg viewBox="0 0 24 24">${corpo}</svg>`;
+    const ICONE_VOZ = '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>';
+    const ICONE_MIC = '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>';
+    const ICONE_MIC_MUDO = ICONE_MIC + '<path d="M3 3l18 18"/>';
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function formatarTempo(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const seg = String(s % 60).padStart(2, '0');
+      return h ? `${h}:${String(m).padStart(2, '0')}:${seg}` : `${m}:${seg}`;
+    }
+
+    function renderizarCanais() {
+      listaCanais.innerHTML = CANAIS_VOZ.map((n) => {
+        const usuarios = presenca[n] || {};
+        const entradas = Object.values(usuarios);
+        const inicio = entradas.length
+          ? Math.min(...entradas.map((u) => (typeof u.entradaEm === 'number' ? u.entradaEm : Date.now())))
+          : null;
+        const participantes = Object.entries(usuarios).map(([uid, u]) => `
+          <div class="participante">
+            <div class="avatar-voz${u.falando ? ' falando' : ''}${uid === eu() ? ' eu' : ''}">
+              <img src="${esc(u.foto)}" alt="" referrerpolicy="no-referrer">
+              <span class="mic${u.mudo ? ' mudo' : ''}">${svg(u.mudo ? ICONE_MIC_MUDO : ICONE_MIC)}</span>
+            </div>
+            <span class="nome-voz">${esc(u.nome)}</span>
+          </div>`).join('');
+        return `
+          <div class="canal-bloco">
+            <div class="canal${canalAtual === n ? ' ativo' : ''}" data-canal="${n}">
+              <span class="icones">${svg(ICONE_VOZ)}</span>
+              <span class="nome">${n} · BATE PAPO</span>
+              ${inicio ? `<span class="tempo" data-inicio="${inicio}">${formatarTempo(Date.now() - inicio)}</span>` : ''}
+            </div>
+            ${participantes ? `<div class="participantes">${participantes}</div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    listaCanais.addEventListener('click', (e) => {
+      const canal = e.target.closest('.canal');
+      if (canal) { entrarOuSair(Number(canal.dataset.canal)); return; }
+      if (e.target.closest('.avatar-voz.eu')) alternarMudo();
+    });
+
+    function iniciarVoz() {
+      if (vozIniciada) return;
+      vozIniciada = true;
+      onValue(vozRef, (snap) => { presenca = snap.val() || {}; renderizarCanais(); });
+      setInterval(() => {
+        document.querySelectorAll('.tempo').forEach((el) => {
+          el.textContent = formatarTempo(Date.now() - Number(el.dataset.inicio));
+        });
+      }, 1000);
+      renderizarCanais();
+    }
+
+    async function entrarOuSair(n) {
+      if (canalAtual === n) return sair();
+      if (canalAtual) await sair();
+      const uid = eu();
+      if (!uid || !perfil) return;
+
+      try {
+        streamLocal = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+      } catch {
+        alert('Permita o uso do microfone para entrar na call.');
+        return;
+      }
+
+      canalAtual = n;
+      mudo = false;
+      const minha = ref(banco, `voz/${n}/${uid}`);
+      onDisconnect(minha).remove();
+
+      // Escuta sinais antes de anunciar a presença
+      inscricoes.push(onChildAdded(ref(banco, `sinais/${uid}`), (snap) => {
+        const sinal = snap.val();
+        remove(snap.ref).catch(() => {});
+        if (sinal && sinal.canal === canalAtual) receberSinal(sinal);
+      }));
+
+      await set(minha, {
+        nome: perfil.nome,
+        foto: perfil.foto,
+        entradaEm: serverTimestamp(),
+        mudo: false,
+        falando: false
+      });
+      iniciarMedidor(n, uid);
+
+      const canalRef = ref(banco, `voz/${n}`);
+      inscricoes.push(onChildAdded(canalRef, (snap) => {
+        const outro = snap.key;
+        if (outro === uid || pcs.has(outro)) return;
+        // Quem tem o UID menor envia a oferta, evitando conexões duplicadas
+        if (uid < outro) criarPC(outro, true);
+      }));
+      inscricoes.push(onChildRemoved(canalRef, (snap) => fecharPC(snap.key)));
+      renderizarCanais();
+    }
+
+    async function sair() {
+      if (!canalAtual) return;
+      const n = canalAtual;
+      const uid = eu();
+      canalAtual = null;
+      inscricoes.splice(0).forEach((cancelar) => cancelar());
+      [...pcs.keys()].forEach(fecharPC);
+      clearInterval(timerAnalise);
+      timerAnalise = null;
+      ctxAudio?.close().catch(() => {});
+      ctxAudio = null;
+      streamLocal?.getTracks().forEach((t) => t.stop());
+      streamLocal = null;
+      mudo = false;
+      if (uid) remove(ref(banco, `voz/${n}/${uid}`)).catch(() => {});
+      renderizarCanais();
+    }
+
+    function alternarMudo() {
+      if (!canalAtual || !streamLocal) return;
+      mudo = !mudo;
+      streamLocal.getAudioTracks().forEach((t) => { t.enabled = !mudo; });
+      update(ref(banco, `voz/${canalAtual}/${eu()}`), { mudo, falando: false }).catch(() => {});
+    }
+
+    // Detecta quando a pessoa fala e atualiza a borda verde
+    function iniciarMedidor(n, uid) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      ctxAudio = new Ctx();
+      ctxAudio.resume().catch(() => {});
+      const analisador = ctxAudio.createAnalyser();
+      analisador.fftSize = 512;
+      ctxAudio.createMediaStreamSource(streamLocal).connect(analisador);
+      const buffer = new Uint8Array(analisador.fftSize);
+      let ultimoSom = 0, estado = false;
+      timerAnalise = setInterval(() => {
+        analisador.getByteTimeDomainData(buffer);
+        let soma = 0;
+        for (const v of buffer) { const x = (v - 128) / 128; soma += x * x; }
+        const volume = Math.sqrt(soma / buffer.length);
+        if (!mudo && volume > 0.035) ultimoSom = Date.now();
+        const falando = !mudo && Date.now() - ultimoSom < 400;
+        if (falando !== estado) {
+          estado = falando;
+          update(ref(banco, `voz/${n}/${uid}`), { falando }).catch(() => {});
+        }
+      }, 120);
+    }
+
+    function criarPC(outro, iniciador) {
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      pcs.set(outro, pc);
+      filaIce.set(outro, []);
+      streamLocal.getTracks().forEach((t) => pc.addTrack(t, streamLocal));
+      pc.onicecandidate = (e) => { if (e.candidate) enviarSinal(outro, 'ice', e.candidate.toJSON()); };
+      pc.ontrack = (e) => tocarAudio(outro, e.streams[0] || new MediaStream([e.track]));
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') fecharPC(outro);
+      };
+      if (iniciador) {
+        pc.createOffer()
+          .then((oferta) => pc.setLocalDescription(oferta))
+          .then(() => enviarSinal(outro, 'offer', pc.localDescription.toJSON()))
+          .catch(console.error);
+      }
+      return pc;
+    }
+
+    function enviarSinal(para, tipo, dados) {
+      if (!canalAtual) return;
+      set(push(ref(banco, `sinais/${para}`)), {
+        de: eu(),
+        canal: canalAtual,
+        tipo,
+        dados
+      }).catch(() => {});
+    }
+
+    async function drenarIce(outro) {
+      const pc = pcs.get(outro);
+      const fila = filaIce.get(outro) || [];
+      while (pc && fila.length) {
+        await pc.addIceCandidate(fila.shift()).catch(() => {});
+      }
+    }
+
+    async function receberSinal({ de, tipo, dados }) {
+      try {
+        if (tipo === 'offer') {
+          const pc = pcs.get(de) || criarPC(de, false);
+          await pc.setRemoteDescription(dados);
+          await drenarIce(de);
+          await pc.setLocalDescription(await pc.createAnswer());
+          enviarSinal(de, 'answer', pc.localDescription.toJSON());
+        } else if (tipo === 'answer') {
+          const pc = pcs.get(de);
+          if (pc) {
+            await pc.setRemoteDescription(dados);
+            await drenarIce(de);
+          }
+        } else if (tipo === 'ice') {
+          const pc = pcs.get(de);
+          if (!pc) return;
+          if (pc.remoteDescription) await pc.addIceCandidate(dados).catch(() => {});
+          else filaIce.get(de)?.push(dados);
+        }
+      } catch (erro) {
+        console.error(erro);
+      }
+    }
+
+    function tocarAudio(outro, stream) {
+      let audio = audios.get(outro);
+      if (!audio) {
+        audio = new Audio();
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audiosBox.append(audio);
+        audios.set(outro, audio);
+      }
+      audio.srcObject = stream;
+      audio.play().catch(() => {});
+    }
+
+    function fecharPC(outro) {
+      pcs.get(outro)?.close();
+      pcs.delete(outro);
+      filaIce.delete(outro);
+      const audio = audios.get(outro);
+      if (audio) {
+        audio.srcObject = null;
+        audio.remove();
+        audios.delete(outro);
+      }
+    }
   </script>
 </body>
 </html>
