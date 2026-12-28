@@ -16,11 +16,13 @@
       width: 100%;
       height: 100%;
       height: 100dvh;
-      background-color: #0f0f12;
+      background-color: #000;
       color: #ededed;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       overflow: hidden;
       touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
 
     .screen {
@@ -38,6 +40,7 @@
       position: relative;
       width: 100%;
       height: 100%;
+      z-index: 10;
     }
 
     .discord-btn {
@@ -56,20 +59,46 @@
       transition: opacity 0.2s ease, transform 0.1s ease;
     }
 
-    .discord-btn:hover {
-      opacity: 0.9;
-    }
+    .discord-btn:hover { opacity: 0.9; }
+    .discord-btn:active { transform: scale(0.96); }
 
-    .discord-btn:active {
-      transform: scale(0.96);
-    }
-
+    /* ================= CHAT SCREEN ================= */
     .app-container {
       flex-direction: column;
-      width: 100%;
-      height: 100%;
-      background-color: #0f0f12;
-      position: relative;
+      background-color: #000;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100dvh;
+      overflow: hidden;
+      z-index: 2;
+      will-change: transform;
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .app-container.aberto {
+      border-radius: 22px 0 0 22px;
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.75);
+    }
+
+    .app-container.arrastando {
+      transition: none;
+      border-radius: 22px 0 0 22px;
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Overlay invisível para tocar e fechar quando o menu está aberto */
+    .chat-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 99;
+      background: transparent;
+    }
+
+    .app-container.aberto .chat-overlay {
+      display: block;
     }
 
     .top-bar {
@@ -79,92 +108,55 @@
       padding-bottom: 10px;
       padding-left: max(16px, env(safe-area-inset-left));
       padding-right: max(16px, env(safe-area-inset-right));
-      background-color: #000000;
-      border-bottom: 1px solid #1e1e24;
+      background-color: #000;
+      border-bottom: 1px solid #17171a;
       display: flex;
       align-items: center;
       flex-shrink: 0;
     }
 
-    .top-bar-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: #f4f4f5;
-      letter-spacing: -0.01em;
-    }
-
     .chat-area {
       flex: 1;
       overflow-y: auto;
+      min-height: 0;
+      overscroll-behavior: contain;
       padding-top: 16px;
       padding-bottom: 16px;
       padding-left: max(16px, env(safe-area-inset-left));
       padding-right: max(16px, env(safe-area-inset-right));
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 0;
       scroll-behavior: smooth;
-      background-color: #0f0f12;
+      background-color: #000;
     }
 
-    .chat-area::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    .chat-area::-webkit-scrollbar-thumb {
-      background-color: #2c2c34;
-      border-radius: 4px;
-    }
-
-    .message {
-      max-width: 80%;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 15px;
-      line-height: 1.45;
-      word-wrap: break-word;
-    }
-
-    .message.user {
-      align-self: flex-end;
-      background-color: #232329;
-      color: #f4f4f5;
-      border: 1px solid #32323a;
-      border-bottom-right-radius: 4px;
-    }
-
-    .message.bot {
-      align-self: flex-start;
-      background-color: #16161b;
-      color: #d4d4d8;
-      border: 1px solid #26262e;
-      border-bottom-left-radius: 4px;
-    }
+    .chat-area::-webkit-scrollbar { width: 4px; }
+    .chat-area::-webkit-scrollbar-thumb { background-color: #2c2c34; border-radius: 4px; }
+    .chat-area > .msg:first-child { margin-top: auto; }
 
     .input-wrapper {
       width: 100%;
-      padding-top: 12px;
-      padding-bottom: max(12px, env(safe-area-inset-bottom));
-      padding-left: max(16px, env(safe-area-inset-left));
-      padding-right: max(16px, env(safe-area-inset-right));
-      background-color: #0f0f12;
-      border-top: 1px solid #1e1e24;
+      flex-shrink: 0;
+      background-color: #000;
+      padding: 6px max(14px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      border-top: none;
     }
 
     .input-box {
       display: flex;
       align-items: center;
       width: 100%;
-      background-color: #17171c;
-      border: 1px solid #2b2b34;
-      border-radius: 12px;
-      padding: 6px 6px 6px 14px;
+      background: #000;
+      border: 1px solid #1f1f23;
+      border-radius: 10px;
+      padding: 3px 4px 3px 12px;
       transition: border-color 0.2s ease, background-color 0.2s ease;
     }
 
     .input-box:focus-within {
-      border-color: #42424d;
-      background-color: #1b1b21;
+      background: #000;
+      border-color: #35353b;
     }
 
     .input-box textarea {
@@ -175,192 +167,448 @@
       color: #f4f4f5;
       font-size: 16px;
       padding: 8px 0;
+      resize: none;
+      min-width: 0;
+      height: 36px;
+      max-height: 120px;
+      line-height: 20px;
+      font-family: inherit;
     }
 
     .input-box textarea::placeholder {
       color: #71717a;
+      font-size: 14px;
+      white-space: nowrap;
     }
 
     .send-btn {
       width: 36px;
       height: 36px;
       border-radius: 8px;
-      border: 1px solid #32323a;
-      background-color: #232329;
+      border: none;
+      background: transparent;
       color: #f4f4f5;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+      transition: transform 0.1s ease;
       margin-left: 8px;
       flex-shrink: 0;
     }
 
-    .send-btn:hover {
-      background-color: #2d2d35;
-      border-color: #42424d;
+    .send-btn:active { transform: scale(0.94); }
+    .send-btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+    .msg {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+      padding: 8px 8px 8px 3px;
+      border: 0;
+      border-radius: 8px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      margin-left: -2px;
+      margin-right: -2px;
     }
 
-    .send-btn:active {
-      transform: scale(0.94);
-    }
-
-    .send-btn svg {
-      width: 17px;
-      height: 17px;
-      fill: currentColor;
-    }
-
-    .message .nome { display: block; font-size: 12px; font-weight: 600; color: #a1a1aa; margin-bottom: 2px; }
-    .linha { display: flex; gap: 8px; align-items: flex-end; max-width: 88%; align-self: flex-start; flex-shrink: 0; }
-    .linha.minha { align-self: flex-end; flex-direction: row-reverse; }
-    .linha .message { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
-    .avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; background: #232329; }
-    .app-container { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; overflow: hidden; }
-    .chat-area { min-height: 0; overscroll-behavior: contain; }
-    .chat-area > :first-child { margin-top: auto; }
-    .input-wrapper { flex-shrink: 0; }
-    .chat-area { gap: 0; }
-    .msg { display: flex; gap: 12px; flex-shrink: 0; padding: 2px 0; }
-    .msg.inicio { margin-top: 14px; }
-    .lado { width: 40px; flex-shrink: 0; }
-    .lado .avatar { width: 40px; height: 40px; display: block; }
-    .conteudo { flex: 1; min-width: 0; font-size: 16px; line-height: 1.4; color: #ededed; overflow-wrap: anywhere; white-space: pre-wrap; }
-    .autor { display: block; font-weight: 600; color: #f4f4f5; white-space: normal; }
-    .autor time { margin-left: 8px; font-size: 12px; font-weight: 400; color: #8b8b94; }
-    .chat-area { padding-top: max(16px, env(safe-area-inset-top)); }
-    .chat-area > .msg:first-child { margin-top: auto; }
-    .input-wrapper { padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-top: none; }
-    .input-box { align-items: flex-end; }
-    .input-box textarea { resize: none; min-width: 0; height: 36px; max-height: 120px; line-height: 20px; font-family: inherit; }
-    /* Tema preto */
-    html, body, .app-container, .chat-area, .input-wrapper { background-color: #000; }
-    .chat-area { padding-top: 16px; }
-    .top-bar { background-color: #000; border-bottom: 1px solid #17171a; }
-    .input-box { background-color: #111114; border-color: #222227; }
-    .input-box:focus-within { background-color: #141418; border-color: #34343c; }
-    .send-btn { background-color: #1c1c21; border-color: #2a2a31; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    /* Celular deitado: menos altura ocupada, mais espaço para as mensagens */
-    @media (orientation: landscape) and (max-height: 500px) {
-      .top-bar { min-height: 0; height: 28px; padding-top: 0; padding-bottom: 0; }
-      .chat-area { padding-top: 6px; padding-bottom: 6px; }
-      .msg { gap: 10px; padding: 1px 0; }
-      .msg.inicio { margin-top: 8px; }
-      .lado, .lado .avatar { width: 32px; }
-      .lado .avatar { height: 32px; }
-      .conteudo { font-size: 14px; line-height: 1.35; }
-      .input-wrapper { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
-      .input-box { padding-top: 3px; padding-bottom: 3px; }
-      .input-box textarea { max-height: 72px; }
-      .send-btn { width: 32px; height: 32px; }
-    }
-    .msg { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
-    .msg.sel { background: rgba(88, 101, 242, 0.22); }
-    .top-bar .acao, .contador { display: none; }
-    .top-bar.selecionando .acao { display: flex; }
-    .top-bar.selecionando .contador { display: block; margin-left: 20px; font-size: 19px; font-weight: 600; }
-    .top-bar.selecionando { height: auto; min-height: 52px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
-    .acao { width: 40px; height: 40px; align-items: center; justify-content: center; background: none; border: none; border-radius: 50%; color: #f4f4f5; cursor: pointer; }
-    .acao:active { background: #1c1c21; }
-    .acao svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .lixeira { margin-left: auto; color: #f04747; }
-    /* Visual minimalista */
-    .msg, .msg.sel { border: 1px solid transparent; }
-    .msg { gap: 10px; padding: 5px 8px; }
     .msg.inicio { margin-top: 6px; }
-    .msg.sel { background: #0e0e10; border-color: #1f1f23; }
-    .msg.sel + .msg.sel { margin-top: 2px; }
-    .lado, .lado .avatar { width: 36px; }
-    .lado .avatar { height: 36px; }
-    .conteudo { font-size: 14px; line-height: 18px; }
-    .autor { font-size: 13px; line-height: 18px; }
-    .autor time { font-size: 11px; color: #6b6b73; }
-    .input-box, .input-box:focus-within { background: #000; border: 1px solid #1f1f23; border-radius: 22px; padding: 3px 4px 3px 16px; }
-    .input-box:focus-within { border-color: #35353b; }
-    .input-box textarea { font-size: 16px; }
-    .send-btn, .send-btn:hover { background: transparent; border: none; border-radius: 50%; }
-    @media (orientation: landscape) and (max-height: 500px) {
-      .msg { padding: 3px 8px; }
-      .lado, .lado .avatar { width: 30px; }
-      .lado .avatar { height: 30px; }
-      .conteudo, .autor { font-size: 13px; line-height: 16px; }
-    }
-    /* Mesmo espaço por dentro, em cima e embaixo */
-    .msg, .msg.sel { padding: 8px; }
-    .autor time { vertical-align: top; }
-    .input-box, .input-box:focus-within { border-radius: 10px; padding-left: 12px; }
-    .send-btn { border-radius: 8px; }
-    .input-box textarea::placeholder { font-size: 14px; white-space: nowrap; }
-    @media (orientation: landscape) and (max-height: 500px) {
-      .msg, .msg.sel { padding: 5px 8px; }
-    }
-    /* Folga nas laterais do campo, em pé e deitado */
-    .input-wrapper { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-    @media (orientation: landscape) {
-      .input-wrapper { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-    }
-    /* Seleção contínua, sem espaço entre as mensagens */
-    .msg, .msg.sel { border: 0; }
     .msg.sel { background: #111114; }
     .msg.sel + .msg.sel { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
     .msg.sel:has(+ .msg.sel) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
-    /* Barra de seleção compacta */
-    .top-bar.selecionando { padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
-    .top-bar.selecionando .acao { width: 32px; height: 32px; flex-shrink: 0; }
-    .top-bar .acao svg { width: 20px; height: 20px; }
-    .top-bar.selecionando .contador { margin-left: 4px; font-size: 16px; }
-    .top-bar .lixeira { margin-left: auto; color: #fff; }
-    /* Conteúdo mais para o canto esquerdo */
-    .msg, .msg.sel { padding-left: 3px; }
-    .msg.sel { margin-left: -2px; margin-right: -2px; }
+    .lado { width: 36px; flex-shrink: 0; }
+    .lado .avatar { width: 36px; height: 36px; border-radius: 50%; display: block; background: #232329; }
+    .conteudo { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: #ededed; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .autor { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: #f4f4f5; white-space: normal; }
+    .autor time { margin-left: 8px; font-size: 11px; font-weight: 400; color: #6b6b73; vertical-align: top; }
 
-    /* Tela de deslize: a tela do chat desliza para a direita, mostrando o fundo */
-    .side-panel { position: absolute; inset: 0; background: #000; z-index: 2; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
-    .side-panel.aberto { border-radius: 0; box-shadow: none; }
-    .side-panel.arrastando { transition: none; border-radius: 22px 0 0 22px; box-shadow: -8px 0 24px rgba(0,0,0,.6); }
-    #chatScreen { z-index: 1; transition: transform .28s cubic-bezier(.2,.8,.2,1), border-radius .28s ease; }
-    #chatScreen.aberto { border-radius: 0 22px 22px 0; overflow: hidden; box-shadow: 8px 0 24px rgba(0,0,0,.6); }
-    #chatScreen.arrastando { transition: none; }
+    .top-bar .acao, .contador { display: none; }
+    .top-bar.selecionando {
+      height: auto;
+      min-height: 52px;
+      padding-top: max(6px, env(safe-area-inset-top));
+      padding-bottom: 6px;
+      padding-left: max(6px, env(safe-area-inset-left));
+      padding-right: max(6px, env(safe-area-inset-right));
+    }
+    .top-bar.selecionando .acao { display: flex; width: 32px; height: 32px; flex-shrink: 0; }
+    .top-bar.selecionando .contador { display: block; margin-left: 4px; font-size: 16px; font-weight: 600; }
+    .acao { align-items: center; justify-content: center; background: none; border: none; border-radius: 50%; color: #f4f4f5; cursor: pointer; }
+    .acao:active { background: #1c1c21; }
+    .acao svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .top-bar .lixeira { margin-left: auto; color: #fff; }
+
     /* Botão + e painel de mídia */
-    .input-box { display: flex; align-items: center; }
-    .input-box textarea { flex: 1; }
-    .mais-btn { flex-shrink: 0; width: 30px; height: 30px; margin-right: 4px; border: none; border-radius: 50%; background: transparent; color: #b5b5bd; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .2s ease, color .2s; }
+    .mais-btn {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      margin-right: 4px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #b5b5bd;
+      font-size: 24px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform .2s ease, color .2s;
+    }
     .mais-btn.aberto { transform: rotate(45deg); color: #fff; }
     .midia { max-height: 0; overflow: hidden; transition: max-height .28s cubic-bezier(.2,.8,.2,1); background: #000; }
     .midia.aberto { max-height: 380px; }
     .midia-interno { padding: 8px max(14px, env(safe-area-inset-left)) 6px max(14px, env(safe-area-inset-left)); }
     .puxador { width: 36px; height: 4px; border-radius: 2px; background: #2a2a31; margin: 0 auto 10px; }
-    .grade-midia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: 210px; overflow-y: auto; }
-    .celula { aspect-ratio: 1 / 1; border-radius: 8px; background: #101013; border: 1px solid #1a1a1f; display: flex; align-items: center; justify-content: center; color: #8a8a93; cursor: pointer; overflow: hidden; padding: 0; }
-    .celula img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .grade-midia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: 210px; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
+    .grade-midia::-webkit-scrollbar { display: none; }
+    .celula { position: relative; width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 8px; background: #101013; border: 1px solid #1a1a1f; display: flex; align-items: center; justify-content: center; color: #8a8a93; cursor: pointer; overflow: hidden; padding: 0; }
+    .celula img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .15s ease; }
     .celula svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .acoes-midia { display: flex; justify-content: space-between; margin-top: 10px; padding: 0 4px; }
-    .acao-midia { background: none; border: none; color: #a1a1aa; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px; min-width: 52px; }
-    .acao-midia svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .acao-midia:active { color: #fff; }
-    .entrada-oculta { display: none; }
-    @media (orientation: landscape) {
-      .midia-interno { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-    }
-    /* Seleção de foto, minimalista */
-    .celula { position: relative; }
-    .celula img { transition: opacity .15s ease; }
     .celula .marca { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: #fff; display: none; align-items: center; justify-content: center; }
     .celula .marca svg { width: 12px; height: 12px; fill: none; stroke: #000; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .celula.selecionada { border-color: #3a3a42; }
     .celula.selecionada .marca { display: flex; }
     .celula.selecionada img { opacity: .6; }
-    /* Grade sem barra de rolagem */
-    .grade-midia { scrollbar-width: none; -ms-overflow-style: none; }
-    .grade-midia::-webkit-scrollbar { display: none; }
-    .acoes-midia { justify-content: center; gap: 64px; }
+    .acoes-midia { display: flex; justify-content: center; gap: 64px; margin-top: 10px; padding: 0 4px; }
+    .acao-midia { background: none; border: none; color: #a1a1aa; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px; min-width: 52px; }
+    .acao-midia svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .acao-midia:active { color: #fff; }
+    .entrada-oculta { display: none; }
     .foto-msg { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 12px; margin-top: 4px; }
-    /* Celular deitado: grade menor, quadrados certos e painel compacto */
-    .celula { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+
+    /* ================= PAINEL DISCORD (VOID) ================= */
+    .side-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-color: #0e0f12;
+      display: flex;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Coluna de servidores à esquerda */
+    .dc-rail {
+      width: 68px;
+      flex-shrink: 0;
+      background-color: #0e0f12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      gap: 10px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .dc-rail::-webkit-scrollbar { display: none; }
+
+    .dc-srv-wrap {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .dc-pill {
+      position: absolute;
+      left: 0;
+      width: 4px;
+      height: 0;
+      background: #f2f3f5;
+      border-radius: 0 4px 4px 0;
+      transition: height 0.2s ease;
+    }
+    .dc-srv-wrap.ativo .dc-pill { height: 34px; }
+    .dc-srv-wrap.nao-lido .dc-pill { height: 8px; }
+
+    .dc-srv {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background-color: #1f2024;
+      color: #b5bac1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: border-radius 0.2s ease, background-color 0.2s ease;
+      font-weight: 700;
+      font-size: 20px;
+      border: none;
+    }
+    .dc-srv-wrap.ativo .dc-srv { border-radius: 15px; }
+    .dc-srv.pink-dc { background-color: #f8b4d9; color: #fff; border-radius: 15px; }
+    .dc-srv.dark-c { background-color: #fff; color: #111; border-radius: 14px; font-style: italic; font-weight: 900; font-size: 26px; font-family: Georgia, serif; }
+    .dc-srv.add-btn { background-color: #26272d; color: #dbdee1; font-size: 24px; font-weight: 400; }
+
+    .dc-badge {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 99px;
+      background-color: #f23f42;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #0e0f12;
+    }
+
+    .dc-badge-voz {
+      position: absolute;
+      right: -3px;
+      top: -3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: #23a55a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #0e0f12;
+    }
+
+    /* Painel principal de canais */
+    .dc-channels {
+      flex: 1;
+      min-width: 0;
+      background-color: #16171a;
+      border-top-left-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-right: 48px; /* Espaço onde o chat fica encostado */
+    }
+
+    .dc-header {
+      padding: 14px 14px 10px;
+      flex-shrink: 0;
+    }
+
+    .dc-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #f2f3f5;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .dc-title-row .flower {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .dc-title-row .chev {
+      color: #949ba4;
+      font-size: 15px;
+      font-weight: 400;
+      margin-left: 2px;
+    }
+
+    .dc-meta {
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: #949ba4;
+      font-weight: 500;
+    }
+
+    .dc-search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .dc-search {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      background-color: #232428;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #b5bac1;
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 0 12px;
+    }
+
+    .dc-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: #232428;
+      border: none;
+      color: #dbdee1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .dc-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 10px 24px;
+      scrollbar-width: none;
+      overscroll-behavior: contain;
+    }
+    .dc-list::-webkit-scrollbar { display: none; }
+
+    .dc-boost {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 8px 14px;
+      color: #949ba4;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .dc-cat {
+      margin-top: 12px;
+    }
+
+    .dc-cat-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      color: #949ba4;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 6px 4px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .dc-cat-btn .arrow {
+      font-size: 11px;
+      transition: transform 0.15s ease;
+    }
+
+    .dc-cat.fechada .dc-cat-btn .arrow {
+      transform: rotate(-90deg);
+    }
+
+    .dc-cat.fechada .dc-cat-itens {
+      display: none;
+    }
+
+    .dc-ch {
+      width: 100%;
+      background: none;
+      border: none;
+      color: #949ba4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .dc-ch:active { background-color: #26272d; }
+
+    .dc-ch.ativo {
+      background-color: #2b2d31;
+      color: #f2f3f5;
+      font-weight: 600;
+    }
+
+    .dc-ch .hash {
+      font-size: 18px;
+      color: #80848e;
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+      line-height: 1;
+      font-weight: 500;
+    }
+
+    .dc-ch.ativo .hash { color: #f2f3f5; }
+    .dc-ch .voz-icone { width: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .dc-ch .voz-icone.verde { color: #23a55a; }
+    .dc-ch .timer { margin-left: auto; font-size: 12px; color: #23a55a; font-weight: 600; }
+
+    .dc-ch-member {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 8px 36px;
+      color: #dbdee1;
+      font-size: 14px;
+    }
+
+    .dc-ch-member .mini-av {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2b2d31;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .dc-ch-member .status-icons {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+      color: #949ba4;
+    }
+
+    @media (orientation: landscape) {
+      .input-wrapper { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+      .midia-interno { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+    }
+
     @media (orientation: landscape) and (max-height: 500px) {
+      .top-bar { min-height: 0; height: 28px; padding-top: 0; padding-bottom: 0; }
+      .chat-area { padding-top: 6px; padding-bottom: 6px; }
+      .msg { gap: 10px; padding: 5px 8px; }
+      .msg.inicio { margin-top: 8px; }
+      .lado, .lado .avatar { width: 30px; }
+      .lado .avatar { height: 30px; }
+      .conteudo, .autor { font-size: 13px; line-height: 16px; }
+      .input-wrapper { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+      .input-box { padding-top: 3px; padding-bottom: 3px; }
+      .input-box textarea { max-height: 72px; }
+      .send-btn { width: 32px; height: 32px; }
       .midia.aberto { max-height: 210px; }
       .grade-midia { grid-template-columns: repeat(8, 1fr); grid-auto-rows: auto; max-height: 108px; gap: 4px; }
       .midia-interno { padding-top: 6px; padding-bottom: 4px; }
@@ -377,7 +625,161 @@
     <button type="button" class="discord-btn" id="discordBtn">Continue with Discord</button>
   </section>
 
+  <!-- PAINEL DISCORD (fica por baixo à esquerda) -->
+  <aside class="side-panel" id="sidePanel" aria-label="Servidores e canais">
+    <nav class="dc-rail">
+      <div class="dc-srv-wrap">
+        <div class="dc-pill"></div>
+        <button type="button" class="dc-srv" aria-label="Mensagens diretas">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.84 2 11.58c0 2.53 1.29 4.8 3.34 6.37-.15 1.32-.66 2.66-1.35 3.69-.16.24.04.56.33.5 1.85-.39 3.64-1.26 4.79-2.16.92.22 1.89.34 2.89.34 5.52 0 10-3.84 10-8.58S17.52 3 12 3z"/></svg>
+        </button>
+      </div>
+
+      <div class="dc-srv-wrap ativo">
+        <div class="dc-pill"></div>
+        <button type="button" class="dc-srv pink-dc" aria-label="VOID">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+          <span class="dc-badge">1</span>
+        </button>
+      </div>
+
+      <div class="dc-srv-wrap">
+        <div class="dc-pill"></div>
+        <button type="button" class="dc-srv" style="background:#000; border-radius:14px; color:#fff;" aria-label="Servidor em voz">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="9" r="4"/><path d="M5 20c0-3.87 3.13-7 7-7s7 3.13 7 7"/></svg>
+          <span class="dc-badge-voz">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="dc-srv-wrap">
+        <div class="dc-pill"></div>
+        <button type="button" class="dc-srv dark-c" aria-label="Servidor C">C</button>
+      </div>
+
+      <div class="dc-srv-wrap">
+        <div class="dc-pill"></div>
+        <button type="button" class="dc-srv add-btn" aria-label="Adicionar servidor">+</button>
+      </div>
+    </nav>
+
+    <div class="dc-channels">
+      <div class="dc-header">
+        <div class="dc-title-row">
+          <span>VOID</span>
+          <span class="flower">🌸</span>
+          <span class="chev">›</span>
+        </div>
+        <div class="dc-meta">359 membros • Comunidade</div>
+        <div class="dc-search-row">
+          <div class="dc-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <span>Buscar</span>
+          </div>
+          <button type="button" class="dc-icon-btn" aria-label="Convidar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          </button>
+          <button type="button" class="dc-icon-btn" aria-label="Eventos">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="dc-list" id="dcList">
+        <div class="dc-boost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 8.5 19 15.5 12 22 5 15.5 5 8.5 12 2"/></svg>
+          <span>Impulsos de servidor</span>
+        </div>
+
+        <div class="dc-cat">
+          <button type="button" class="dc-cat-btn"><span class="arrow">⌄</span> ADMINISTRAÇÃO</button>
+          <div class="dc-cat-itens">
+            <button type="button" class="dc-ch" data-canal="📢・avisos"><span class="hash">#</span> 📢 • avisos</button>
+            <button type="button" class="dc-ch" data-canal="💬・chat-dono"><span class="hash">#</span> 💬 • chat-dono</button>
+            <button type="button" class="dc-ch ativo" data-canal="💬・chat-admin"><span class="hash">#</span> 💬 • chat-admin</button>
+            <button type="button" class="dc-ch" data-canal="🤖・comandos"><span class="hash">#</span> 🤖 • comandos</button>
+          </div>
+        </div>
+
+        <div class="dc-cat">
+          <button type="button" class="dc-cat-btn"><span class="arrow">⌄</span> INFORMAÇÕES</button>
+          <div class="dc-cat-itens">
+            <button type="button" class="dc-ch" data-canal="📢・avisos"><span class="hash">#</span> 📢 • avisos</button>
+            <button type="button" class="dc-ch" data-canal="🔄・atualizações"><span class="hash">#</span> 🔄 • atualizações</button>
+          </div>
+        </div>
+
+        <div class="dc-cat">
+          <button type="button" class="dc-cat-btn"><span class="arrow">⌄</span> DESENVOLVIMENTO</button>
+          <div class="dc-cat-itens">
+            <button type="button" class="dc-ch" data-canal="🆕・spoilers"><span class="hash">#</span> 🆕 • spoilers</button>
+            <div class="dc-ch" style="color:#dbdee1;">
+              <span class="voz-icone verde">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </span>
+              <span>🤖 • desenvolvimento</span>
+              <span class="timer">2:30</span>
+            </div>
+            <div class="dc-ch-member">
+              <div class="mini-av">J</div>
+              <span>jailbreak</span>
+              <div class="status-icons">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dc-cat">
+          <button type="button" class="dc-cat-btn"><span class="arrow">⌄</span> WHITELIST</button>
+          <div class="dc-cat-itens">
+            <button type="button" class="dc-ch" data-canal="📌・whitelist"><span class="hash">#</span> 📌 • whitelist</button>
+          </div>
+        </div>
+
+        <div class="dc-cat">
+          <button type="button" class="dc-cat-btn"><span class="arrow">⌄</span> SUPORTE</button>
+          <div class="dc-cat-itens">
+            <button type="button" class="dc-ch" data-canal="🎫・atendimento"><span class="hash">#</span> 🎫 • atendimento</button>
+            <button type="button" class="dc-ch" data-canal="⁉️・dúvidas-frequentes"><span class="hash">#</span> ⁉️ • dúvidas-frequentes</button>
+          </div>
+        </div>
+
+        <div class="dc-cat">
+          <button type="button" class="dc-cat-btn"><span class="arrow">⌄</span> INSTAGRAM</button>
+          <div class="dc-cat-itens">
+            <button type="button" class="dc-ch" data-canal="☑️・verificação"><span class="hash">#</span> ☑️ • verificação</button>
+            <button type="button" class="dc-ch" data-canal="📸・post"><span class="hash">#</span> 📸 • post</button>
+          </div>
+        </div>
+
+        <div class="dc-cat">
+          <button type="button" class="dc-cat-btn"><span class="arrow">⌄</span> INTERAÇÃO</button>
+          <div class="dc-cat-itens">
+            <button type="button" class="dc-ch" data-canal="💬・chat"><span class="hash">#</span> 💬 • chat</button>
+            <button type="button" class="dc-ch" data-canal="📸・mídias"><span class="hash">#</span> 📸 • mídias</button>
+            <div class="dc-ch">
+              <span class="voz-icone"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg></span>
+              <span>🎙️ • BATE PAPO ¹</span>
+            </div>
+            <div class="dc-ch">
+              <span class="voz-icone"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg></span>
+              <span>🎙️ • BATE PAPO ²</span>
+            </div>
+            <div class="dc-ch">
+              <span class="voz-icone"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg></span>
+              <span>🎙️ • BATE PAPO ³</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
   <section class="screen app-container" id="chatScreen">
+    <div class="chat-overlay" id="chatOverlay"></div>
     <header class="top-bar" id="topBar">
       <button type="button" class="acao voltar" id="btnVoltar" aria-label="Cancelar seleção">
         <svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
@@ -417,7 +819,6 @@
     import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update }
       from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
-    // Cole aqui o objeto do Console do Firebase (Configurações do projeto > Seus apps)
     const firebaseConfig = {
       apiKey: "AIzaSyDcyozrBZ1egJc3EiG3qgrNkOXUMKgdt3U",
       authDomain: "jailbreakk-cf3d8.firebaseapp.com",
@@ -435,6 +836,7 @@
     const $ = (id) => document.getElementById(id);
     const loginScreen = $('loginScreen'), chatScreen = $('chatScreen'), discordBtn = $('discordBtn');
     const chatForm = $('chatForm'), messageInput = $('messageInput'), chatArea = $('chatArea');
+    const sidePanel = $('sidePanel'), chatOverlay = $('chatOverlay');
     let pararDeOuvir = null;
 
     document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -496,7 +898,6 @@
 
     iniciar().catch((erro) => alert('Erro no login: ' + erro.message));
 
-    // Mantém o chat do tamanho da área visível quando o teclado abre
     function ajustarTela() {
       const vv = window.visualViewport;
       if (!vv) return;
@@ -507,15 +908,10 @@
     window.visualViewport?.addEventListener('resize', ajustarTela);
     window.visualViewport?.addEventListener('scroll', ajustarTela);
 
-    // Tocar em enviar não fecha o teclado
     chatForm.querySelector('.send-btn').addEventListener('pointerdown', (e) => e.preventDefault());
 
-    // Mensagens seguidas da mesma pessoa no mesmo minuto ficam agrupadas, como no Discord
-    // Seleção: segurar uma mensagem; depois, tocar para marcar ou desmarcar
     const selecionadas = new Set();
     let timer = null, inicio = null, segurou = false, tipoPonteiro = '';
-
-    // Mensagens de outras pessoas apagadas por você ficam ocultas só neste aparelho
     let recebidas = [];
     let ocultas = new Set();
     try { ocultas = new Set(JSON.parse(localStorage.getItem('ocultas')) || []); } catch {}
@@ -566,7 +962,6 @@
       if (inicio && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 10) cancelarToque();
     });
     ['pointerup', 'pointercancel', 'scroll'].forEach((tipo) => chatArea.addEventListener(tipo, cancelarToque));
-    // Botão direito do mouse seleciona (no toque, vale o segurar)
     chatArea.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const msg = e.target.closest('.msg');
@@ -595,28 +990,23 @@
       }
     });
 
-    // Deslize da esquerda para a direita abre o painel; deslize para a esquerda fecha
-    const painel = document.createElement('div');
-    painel.className = 'side-panel';
-    chatScreen.parentElement.style.isolation = 'isolate';
-    chatScreen.parentElement.insertBefore(painel, chatScreen);
-
-    const LARGURA_PAINEL = () => window.innerWidth;
+    /* ================= DESLIZE ESTILO DISCORD ================= */
+    const LARGURA_ABERTA = () => Math.max(240, window.innerWidth - 48);
     let toqueX = 0, toqueY = 0, decidido = false, deslizando = false, aberto = false, deslocamento = 0;
 
-    function posicionar(valor, animar = true) {
-      deslocamento = Math.max(0, Math.min(valor, LARGURA_PAINEL()));
-      painel.classList.toggle('arrastando', !animar);
-      painel.style.transform = `translateX(${LARGURA_PAINEL() - deslocamento}px)`;
-      painel.classList.toggle('aberto', deslocamento > 0);
-    }
-    function definirAberto(estado) {
-      aberto = estado;
-      posicionar(estado ? LARGURA_PAINEL() : 0, true);
-      chatScreen.style.visibility = estado ? 'hidden' : '';
+    function posicionarChat(valor, animar = true) {
+      deslocamento = Math.max(0, Math.min(valor, LARGURA_ABERTA()));
+      chatScreen.classList.toggle('arrastando', !animar);
+      chatScreen.style.transform = deslocamento > 0 ? `translateX(${deslocamento}px)` : '';
     }
 
-    [chatScreen, painel].forEach((el) => el.addEventListener('touchstart', (e) => {
+    function definirAberto(estado) {
+      aberto = estado;
+      chatScreen.classList.toggle('aberto', estado);
+      posicionarChat(estado ? LARGURA_ABERTA() : 0, true);
+    }
+
+    [chatScreen, sidePanel].forEach((el) => el.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1 || selecionadas.size) return;
       if (e.target.closest('.input-wrapper')) { decidido = true; deslizando = false; return; }
       toqueX = e.touches[0].clientX;
@@ -625,36 +1015,51 @@
       deslizando = false;
     }, { passive: true }));
 
-    [chatScreen, painel].forEach((el) => el.addEventListener('touchmove', (e) => {
+    [chatScreen, sidePanel].forEach((el) => el.addEventListener('touchmove', (e) => {
       if (e.touches.length !== 1 || selecionadas.size) return;
       const dx = e.touches[0].clientX - toqueX;
       const dy = e.touches[0].clientY - toqueY;
       if (!decidido && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
         decidido = true;
-        // Só conta como deslize se for mais horizontal que vertical
-        deslizando = Math.abs(dx) > Math.abs(dy) && (aberto ? dx > 0 : dx < 0);
+        // Esquerda -> Direita abre | Direita -> Esquerda fecha
+        deslizando = Math.abs(dx) > Math.abs(dy) && (aberto ? dx < 0 : dx > 0);
       }
       if (!deslizando) return;
-      const base = aberto ? LARGURA_PAINEL() : 0;
-      posicionar(base - dx, false);
+      const base = aberto ? LARGURA_ABERTA() : 0;
+      posicionarChat(base + dx, false);
     }, { passive: true }));
 
     function finalizarDeslize() {
       if (!deslizando) return;
       deslizando = false;
-      definirAberto(deslocamento > LARGURA_PAINEL() * 0.35);
+      definirAberto(deslocamento > LARGURA_ABERTA() * 0.3);
     }
-    [chatScreen, painel].forEach((el) => {
+    [chatScreen, sidePanel].forEach((el) => {
       el.addEventListener('touchend', finalizarDeslize);
       el.addEventListener('touchcancel', finalizarDeslize);
     });
 
-    // Tocar na tela aberta volta para o chat
-    [chatScreen, painel].forEach((el) => el.addEventListener('click', (e) => {
-      if (aberto && !deslizando) { e.preventDefault(); e.stopPropagation(); definirAberto(false); }
-    }, true));
+    // Tocar na parte visível do chat volta para o chat
+    chatOverlay.addEventListener('click', () => definirAberto(false));
 
-    // Botão + e painel de mídia (estilo Discord)
+    // Dobrar/abrir categorias no painel Discord
+    sidePanel.querySelectorAll('.dc-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => btn.closest('.dc-cat').classList.toggle('fechada'));
+    });
+
+    // Trocar canal ativo e voltar para o chat
+    sidePanel.querySelectorAll('.dc-ch[data-canal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sidePanel.querySelectorAll('.dc-ch.ativo').forEach((el) => el.classList.remove('ativo'));
+        btn.classList.add('ativo');
+        const nome = btn.dataset.canal;
+        messageInput.placeholder = `Conversar em ${nome}`;
+        messageInput.setAttribute('aria-label', `Conversar em ${nome}`);
+        definirAberto(false);
+      });
+    });
+
+    /* ================= BOTÃO + E MÍDIA ================= */
     const ICONE = (corpo) => `<svg viewBox="0 0 24 24">${corpo}</svg>`;
     const campo = messageInput.parentElement;
     const btnMais = document.createElement('button');
@@ -731,7 +1136,6 @@
       painelMidia.classList.toggle('aberto', estado);
       btnMais.classList.toggle('aberto', estado);
     }
-    // Ao tocar no +, abre a galeria do aparelho direto
     btnMais.addEventListener('click', () => {
       const abrir = !painelMidia.classList.contains('aberto');
       alternarMidia(abrir);
@@ -743,7 +1147,6 @@
     painelMidia.querySelector('[data-acao="arquivos"]').addEventListener('click', () => entradaArquivo.click());
     chatForm.addEventListener('submit', () => alternarMidia(false));
 
-    // Reduz a foto para caber com folga no banco e manter o chat rápido
     function comprimir(arquivo) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(arquivo);
@@ -791,7 +1194,6 @@
       }
     });
 
-    // Cor fixa para cada pessoa, sempre a mesma
     function corDoNome(uid) {
       let soma = 0;
       for (const ch of uid) soma = (soma * 31 + ch.charCodeAt(0)) % 360;
@@ -831,7 +1233,7 @@
         conteudo.append(autor);
       }
 
-      if (texto) conteudo.append(texto); // texto puro, evita XSS
+      if (texto) conteudo.append(texto);
       if (imagem) {
         const foto = document.createElement('img');
         foto.className = 'foto-msg';
@@ -844,7 +1246,6 @@
       return msg;
     }
 
-    // Campo cresce com o texto; Enter envia
     function ajustarCampo() {
       messageInput.style.height = '36px';
       messageInput.style.height = `${Math.min(messageInput.scrollHeight, 120)}px`;
