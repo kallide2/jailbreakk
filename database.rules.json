@@ -1,0 +1,60 @@
+{
+  "rules": {
+    "mensagens": {
+      ".read": "auth != null && auth.token.nome != null",
+      ".write": false
+    },
+    "digitando": {
+      ".read": "auth != null && auth.token.nome != null",
+      "$uid": {
+        ".write": "auth != null && $uid === auth.uid",
+        ".validate": "newData.hasChildren(['nome','criadoEm']) || !newData.exists()",
+        "nome": {
+          ".validate": "newData.val() === auth.token.nome"
+        },
+        "criadoEm": {
+          ".validate": "newData.isNumber()"
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
+    "voz": {
+      ".read": "auth != null && auth.token.nome != null",
+      "$canal": {
+        "$uid": {
+          ".write": "auth != null && auth.token.nome != null && $uid === auth.uid && $canal.matches(/^[1-3]$/)",
+          ".validate": "newData.hasChildren(['nome','foto','entradaEm','mudo','falando'])",
+          "nome": {
+            ".validate": "newData.val() === auth.token.nome"
+          },
+          "foto": {
+            ".validate": "newData.val() === auth.token.foto"
+          },
+          "entradaEm": {
+            ".validate": "newData.isNumber()"
+          },
+          "mudo": {
+            ".validate": "newData.isBoolean()"
+          },
+          "falando": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "sinais": {
+      "$uid": {
+        ".read": "auth != null && auth.token.nome != null && $uid === auth.uid",
+        "$id": {
+          ".write": "auth != null && auth.token.nome != null && (($uid === auth.uid && !newData.exists()) || (!data.exists() && newData.child('de').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['de','canal','tipo','dados'])"
+        }
+      }
+    }
+  }
+}
