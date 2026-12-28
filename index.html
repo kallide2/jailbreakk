@@ -398,6 +398,23 @@
       .marca-aside { display: flex; }
       .side-panel::after { content: ""; position: absolute; top: 0; bottom: 0; left: 25%; width: 1px; background: #44454c; }
     }
+    /* Deitado: sem linhas horizontais nem curvas perto da linha vertical; chat cabe na tela */
+    @media (orientation: landscape) {
+      .app-container {
+        width: auto !important;
+        right: 0 !important;
+        border-top: none !important;
+        border-left: none !important;
+        border-radius: 0 !important;
+      }
+      .app-container.aberto,
+      .app-container.arrastando { border-radius: 0 !important; }
+      .dc-surface {
+        border-top: none !important;
+        border-top-left-radius: 0 !important;
+        border-bottom-left-radius: 0 !important;
+      }
+    }
   </style>
 </head>
 <body>
