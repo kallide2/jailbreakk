@@ -419,6 +419,17 @@
       .app-container { overflow: visible !important; }
       .app-container::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; width: 1px; background: #44454c; }
     }
+    /* Canais de voz: só no celular deitado */
+    .lista-canais { display: none; }
+    @media (orientation: landscape) {
+      .lista-canais { display: flex; flex-direction: column; gap: 6px; position: absolute; top: 64px; left: 84px; width: calc(25% - 100px); }
+      .canal { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-radius: 8px; color: #8b8b94; font-size: 14px; font-weight: 500; letter-spacing: .02em; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+      .canal:hover { background: #111113; color: #e4e4e7; }
+      .canal .icones { display: inline-flex; gap: 2px; }
+      .canal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .canal .separador { opacity: .6; }
+      .canal .nome sup { font-size: 9px; margin-left: 2px; }
+    }
   </style>
 </head>
 <body>
@@ -847,6 +858,19 @@
     marcaServidor.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
     marcaServidor.querySelector('img').addEventListener('error', (e) => e.target.remove());
     $('topBar').append(marcaServidor);
+
+    // Canais de voz (deitado), na área à esquerda da linha vertical
+    const listaCanais = document.createElement('div');
+    listaCanais.className = 'lista-canais';
+    const iconeVoz = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>';
+    const iconeVozOndas = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg>';
+    listaCanais.innerHTML = [1, 2, 3].map((n) => `
+      <div class="canal">
+        <span class="icones">${iconeVoz}${iconeVozOndas}</span>
+        <span class="separador">•</span>
+        <span class="nome">BATE PAPO<sup>${n}</sup></span>
+      </div>`).join('');
+    sidePanel.append(listaCanais);
 
     const marcaAside = document.createElement('div');
     marcaAside.className = 'marca-aside';
