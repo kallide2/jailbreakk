@@ -371,7 +371,7 @@
       .app-container {
         transform: none !important;
         top: 50px !important;
-        left: 68px !important;
+        left: 25% !important;
         height: calc(100dvh - 50px) !important;
         box-sizing: border-box;
         border-top: 1px solid #44454c;
@@ -389,6 +389,15 @@
     .marca-servidor img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; display: block; }
     .marca-servidor span { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: #e4e4e7; }
     .top-bar.selecionando .marca-servidor { display: none; }
+    /* Marca do servidor acima da linha, e linha vertical separando o chat */
+    .marca-aside { display: none; position: absolute; top: 0; left: 25%; right: 0; height: 50px; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+    .marca-aside img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; display: block; }
+    .marca-aside span { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: #e4e4e7; }
+    @media (orientation: landscape) {
+      .top-bar .marca-servidor { display: none; }
+      .marca-aside { display: flex; }
+      .side-panel::after { content: ""; position: absolute; top: 0; bottom: 0; left: 25%; width: 1px; background: #44454c; }
+    }
   </style>
 </head>
 <body>
@@ -817,6 +826,12 @@
     marcaServidor.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
     marcaServidor.querySelector('img').addEventListener('error', (e) => e.target.remove());
     $('topBar').append(marcaServidor);
+
+    const marcaAside = document.createElement('div');
+    marcaAside.className = 'marca-aside';
+    marcaAside.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
+    marcaAside.querySelector('img').addEventListener('error', (e) => e.target.remove());
+    sidePanel.append(marcaAside);
 
     // Indicador "fulano está digitando..."
     const hudDigitando = document.createElement('div');
