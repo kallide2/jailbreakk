@@ -287,8 +287,8 @@
       background-color: #0e0f12; /* Cinza escuro da barra lateral */
       display: flex;
       padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
-      padding-left: env(safe-area-inset-left);
+      padding-bottom: 0;
+      padding-left: 0;
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
@@ -334,6 +334,10 @@
       .acao-midia { flex-direction: row; gap: 6px; min-width: 0; font-size: 12px; }
       .acao-midia svg { width: 18px; height: 18px; }
     }
+    /* Espaçamento compacto entre mensagens */
+    .msg { padding-top: 1px !important; padding-bottom: 1px !important; }
+    .msg.inicio { margin-top: 0 !important; padding-top: 10px !important; }
+    .autor { color: #ffffff !important; }
   </style>
 </head>
 <body>
@@ -561,7 +565,7 @@
     });
 
     /* ================= DESLIZE ESTILO DISCORD ================= */
-    const LARGURA_ABERTA = () => Math.max(240, window.innerWidth - 48);
+    const LARGURA_ABERTA = () => window.innerWidth;
     let toqueX = 0, toqueY = 0, decidido = false, deslizando = false, aberto = false, deslocamento = 0;
 
     function posicionarChat(valor, animar = true) {
@@ -778,7 +782,7 @@
 
         const autor = document.createElement('span');
         autor.className = 'autor';
-        autor.style.color = corDoNome(uid);
+        autor.style.color = '#ffffff';
         autor.append(nome, hora);
         lado.append(avatar);
         conteudo.append(autor);
