@@ -384,6 +384,11 @@
       .app-container.arrastando { border-radius: 22px 0 0 0 !important; box-shadow: none !important; }
       .chat-overlay { display: none !important; }
     }
+    /* Nome e ícone do servidor no topo do chat */
+    .marca-servidor { margin: 0 auto; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+    .marca-servidor img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; display: block; }
+    .marca-servidor span { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: #e4e4e7; }
+    .top-bar.selecionando .marca-servidor { display: none; }
   </style>
 </head>
 <body>
@@ -805,6 +810,13 @@
       for (const ch of uid) soma = (soma * 31 + ch.charCodeAt(0)) % 360;
       return `hsl(${soma}, 75%, 72%)`;
     }
+
+    // Nome e ícone do servidor (ícone: servericon.png, na mesma pasta do index.html)
+    const marcaServidor = document.createElement('div');
+    marcaServidor.className = 'marca-servidor';
+    marcaServidor.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
+    marcaServidor.querySelector('img').addEventListener('error', (e) => e.target.remove());
+    $('topBar').append(marcaServidor);
 
     // Indicador "fulano está digitando..."
     const hudDigitando = document.createElement('div');
