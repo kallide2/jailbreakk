@@ -338,6 +338,8 @@
     .msg { padding-top: 1px !important; padding-bottom: 1px !important; }
     .msg.inicio { margin-top: 0 !important; padding-top: 10px !important; }
     .autor { color: #ffffff !important; }
+    /* Mensagens começam de baixo, acima do campo */
+    .chat-area > .msg:first-child { margin-top: auto !important; }
   </style>
 </head>
 <body>
@@ -630,10 +632,6 @@
       <div class="midia-interno">
         <div class="puxador"></div>
         <div class="grade-midia" id="gradeMidia"></div>
-        <div class="acoes-midia">
-          <button type="button" class="acao-midia" data-acao="fotos">${ICONE('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>')}Fotos</button>
-          <button type="button" class="acao-midia" data-acao="arquivos">${ICONE('<path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>')}Arquivos</button>
-        </div>
       </div>`;
     campo.parentElement.appendChild(painelMidia);
 
@@ -698,8 +696,6 @@
     });
     messageInput.addEventListener('focus', () => alternarMidia(false));
     entradaFoto.addEventListener('change', () => montarGrade([...entradaFoto.files]));
-    painelMidia.querySelector('[data-acao="fotos"]').addEventListener('click', () => entradaFoto.click());
-    painelMidia.querySelector('[data-acao="arquivos"]').addEventListener('click', () => entradaArquivo.click());
     chatForm.addEventListener('submit', () => alternarMidia(false));
 
     function comprimir(arquivo) {
