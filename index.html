@@ -416,7 +416,8 @@
       }
     }
     @media (orientation: landscape) {
-      .side-panel::after { content: ""; position: absolute; top: 50px; bottom: 0; left: 25%; width: 1px; background: #44454c; z-index: 3; }
+      .app-container { overflow: visible !important; }
+      .app-container::before { content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 1px; background: #44454c; }
     }
   </style>
 </head>
