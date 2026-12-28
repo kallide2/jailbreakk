@@ -889,9 +889,9 @@
       }
       const destaque = (nome) => { const b = document.createElement('strong'); b.textContent = nome; return b; };
       let partes;
-      if (nomes.length === 1) partes = [destaque(nomes[0]), ' está desabafando…'];
-      else if (nomes.length === 2) partes = [destaque(nomes[0]), ' e ', destaque(nomes[1]), ' estão desabafando…'];
-      else partes = ['Várias pessoas estão desabafando…'];
+      if (nomes.length === 1) partes = [destaque(nomes[0]), ' está miando…'];
+      else if (nomes.length === 2) partes = [destaque(nomes[0]), ' e ', destaque(nomes[1]), ' estão miando…'];
+      else partes = ['Várias pessoas estão miando…'];
       texto.replaceChildren(...partes);
       hudDigitando.classList.add('ativo');
     }
