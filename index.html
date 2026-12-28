@@ -286,7 +286,7 @@
       z-index: 1;
       background-color: #000;
       display: flex;
-      padding-top: max(18px, env(safe-area-inset-top));
+      padding-top: max(34px, env(safe-area-inset-top));
       padding-bottom: 0;
       padding-left: 0;
       overflow: hidden;
@@ -351,6 +351,21 @@
     .digitando .pontos i:nth-child(3) { animation-delay: .3s; }
     .digitando .texto strong { color: #e4e4e7; font-weight: 600; }
     @keyframes pontoPulo { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+    /* Barra de ícones fora do painel */
+    .dc-rail { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 34px 0 max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+    .dc-topo { display: flex; flex-direction: column; align-items: center; }
+    .dc-icone { width: 46px; height: 46px; border: 1px solid #222226; border-radius: 16px; background: #111113; color: #b5b5bd; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; transition: border-radius .2s ease, background-color .2s ease, color .2s ease; }
+    .dc-icone:hover { border-radius: 12px; color: #fff; }
+    .dc-icone:active { transform: scale(0.94); }
+    .dc-icone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .dc-icone.dc-ativo { background: #5865f2; border-color: #5865f2; color: #fff; border-radius: 16px; }
+    .dc-icone.dc-ativo svg { fill: #fff; stroke: none; }
+    .dc-mais { color: #3ba55d; }
+    .dc-mais:hover { color: #57d17d; }
+    /* Garante que os botões da barra fiquem visíveis fora do painel */
+    .dc-rail { position: relative; z-index: 2; width: 68px; min-width: 68px; flex-shrink: 0; }
+    .dc-topo { width: 100%; }
+    .dc-icone { flex-shrink: 0; min-width: 46px; min-height: 46px; }
   </style>
 </head>
 <body>
@@ -361,7 +376,16 @@
 
   <!-- PAINEL LATERAL LIMPO (CINZA ESCURO + CINZA CLARO) -->
   <aside class="side-panel" id="sidePanel" aria-label="Menu lateral">
-    <div class="dc-rail"></div>
+    <div class="dc-rail">
+      <div class="dc-topo">
+        <button type="button" class="dc-icone dc-ativo" aria-label="Chat">
+          <svg viewBox="0 0 24 24"><path d="M12 3.5c-4.97 0-9 3.36-9 7.5 0 2.1 1.07 4 2.8 5.36L5.5 20.5l4.3-2.1c.7.15 1.4.22 2.2.22 4.97 0 9-3.36 9-7.5s-4.03-7.62-9-7.62z"/></svg>
+        </button>
+      </div>
+      <button type="button" class="dc-icone dc-mais" aria-label="Adicionar">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
     <div class="dc-surface"></div>
   </aside>
 
