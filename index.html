@@ -899,17 +899,25 @@
     onValue(digitandoRef, (snap) => { digitandoLista = snap.val() || {}; atualizarDigitando(); });
     setInterval(atualizarDigitando, 2000);
 
-    messageInput.addEventListener('input', () => {
+    // Ao tocar no campo, já aparece "está miando..." para os outros
+    let manterDigitando = null;
+    function iniciarDigitando() {
+      avisarDigitando(true);
+      clearInterval(manterDigitando);
+      manterDigitando = setInterval(() => avisarDigitando(true), 2000);
+    }
+    function pararDigitando() {
+      clearInterval(manterDigitando);
+      manterDigitando = null;
       clearTimeout(meuTimer);
-      if (messageInput.value.trim()) {
-        if (Date.now() - ultimoAviso > 2000) { ultimoAviso = Date.now(); avisarDigitando(true); }
-        meuTimer = setTimeout(() => avisarDigitando(false), 2500);
-      } else {
-        avisarDigitando(false);
-      }
+      avisarDigitando(false);
+    }
+    messageInput.addEventListener('focus', iniciarDigitando);
+    messageInput.addEventListener('blur', pararDigitando);
+    messageInput.addEventListener('input', () => {
+      if (!manterDigitando && document.activeElement === messageInput) iniciarDigitando();
     });
-    messageInput.addEventListener('blur', () => { clearTimeout(meuTimer); avisarDigitando(false); });
-    chatForm.addEventListener('submit', () => { clearTimeout(meuTimer); avisarDigitando(false); });
+    chatForm.addEventListener('submit', pararDigitando);
 
     function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
       const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
