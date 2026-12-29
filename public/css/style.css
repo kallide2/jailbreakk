@@ -445,16 +445,17 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
   .lista-canais { top: 64px; }
 }
 
-/* Botões circulares só com contorno */
-.dc-rail .dc-icone, .dc-rail .dc-icone:hover, .dc-rail .dc-icone.dc-ativo { background: transparent !important; border: 1.5px solid var(--linha) !important; border-radius: 50% !important; color: #9198a1; }
-.dc-rail .dc-icone.dc-ativo { border-color: #f0f6fc !important; color: #f0f6fc; }
-.dc-rail .dc-icone svg, .dc-rail .dc-icone.dc-ativo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-.dc-rail .dc-mais, .dc-rail .dc-mais:hover { color: #3fb950; }
-
 /* Topo e base com o mesmo respiro; botões separados e transparentes */
-.dc-rail .dc-topo { gap: 18px; }
 @media (orientation: landscape) {
   .side-panel { padding-top: max(10px, env(safe-area-inset-top)); }
   .app-container, .app-container.aberto, .app-container.arrastando { top: 11px !important; height: calc(100dvh - 22px) !important; }
   .lista-canais { top: 24px; }
+}
+
+/* Mesmo espaçamento em cima, embaixo e nos lados */
+@media (orientation: landscape) {
+  .side-panel { padding: 16px 0 0 !important; }
+  .dc-surface { margin: 0 16px 16px !important; }
+  .app-container, .app-container.aberto, .app-container.arrastando { top: 17px !important; height: calc(100dvh - 34px) !important; right: 17px !important; }
+  .lista-canais { top: 30px; left: 30px; width: calc(25% - 46px); }
 }
