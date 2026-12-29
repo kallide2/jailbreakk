@@ -448,8 +448,9 @@ textarea, input { caret-color: var(--destaque); }
 
 
 /* ================= PAISAGEM: layout único ================= */
-/* Uma só moldura. A linha vertical é a borda esquerda do chat, então o
-   fundo da área de mensagem encosta exatamente nela, sem folga. */
+/* Uma só moldura (side-panel). O chat fica dentro dela, encaixado no interior,
+   então as bordas de cima e de baixo são a mesma linha para os dois lados.
+   A linha vertical é só a borda esquerda do chat. */
 @media (orientation: landscape) {
   :root { --moldura: 16px; }
 
@@ -479,16 +480,16 @@ textarea, input { caret-color: var(--destaque); }
   .app-container,
   .app-container.aberto,
   .app-container.arrastando {
-    top: var(--moldura) !important;
-    bottom: var(--moldura) !important;
-    right: var(--moldura) !important;
+    top: calc(var(--moldura) + 1px) !important;
+    bottom: calc(var(--moldura) + 1px) !important;
+    right: calc(var(--moldura) + 1px) !important;
     left: calc(var(--moldura) + 1px + (100vw - 2 * var(--moldura) - 2px) / 4) !important;
     width: auto !important;
     height: auto !important;
     box-sizing: border-box;
-    border: 1px solid var(--linha) !important;
-    border-left-width: 1px !important;
-    border-radius: 0 18px 18px 0 !important;
+    border: 0 !important;
+    border-left: 1px solid var(--linha) !important;
+    border-radius: 0 17px 17px 0 !important;
     box-shadow: none !important;
     transform: none !important;
     transition: none !important;
