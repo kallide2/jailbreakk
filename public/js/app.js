@@ -350,13 +350,6 @@ function corDoNome(uid) {
   return `hsl(${soma}, 75%, 72%)`;
 }
 
-// Nome e ícone do servidor (ícone: servericon.png, na mesma pasta do index.html)
-const marcaServidor = document.createElement('div');
-marcaServidor.className = 'marca-servidor';
-marcaServidor.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
-marcaServidor.querySelector('img').addEventListener('error', (e) => e.target.remove());
-$('topBar').append(marcaServidor);
-
 /* ================= CANAIS DE VOZ (deitado) ================= */
 const CANAIS_VOZ = [1, 2, 3];
 const RTC_CONFIG = {
@@ -387,12 +380,6 @@ document.body.append(audiosBox);
 const listaCanais = document.createElement('div');
 listaCanais.className = 'lista-canais';
 sidePanel.append(listaCanais);
-
-const marcaAside = document.createElement('div');
-marcaAside.className = 'marca-aside';
-marcaAside.innerHTML = '<img src="servericon.png" alt=""><span>VOID</span>';
-marcaAside.querySelector('img').addEventListener('error', (e) => e.target.remove());
-sidePanel.append(marcaAside);
 
 const svg = (corpo) => `<svg viewBox="0 0 24 24">${corpo}</svg>`;
 const ICONE_VOZ = '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>';
@@ -813,3 +800,37 @@ chatForm.addEventListener('submit', async (e) => {
   }
 });
   
+
+/* ================= CABEÇALHO E PARTICIPANTES (celular deitado) ================= */
+const tituloChat = document.createElement('div');
+tituloChat.className = 'titulo-chat';
+tituloChat.innerHTML = '<span>#</span>chat-admin';
+
+const painelMembros = document.createElement('aside');
+painelMembros.className = 'painel-membros';
+sidePanel.append(tituloChat, painelMembros);
+
+// Lista quem aparece nas mensagens carregadas
+function atualizarMembros() {
+  const membros = new Map();
+  chatArea.querySelectorAll('.msg').forEach((msg) => {
+    const nome = msg.querySelector('.autor')?.firstChild?.textContent;
+    const foto = msg.querySelector('img.avatar')?.src;
+    if (nome && foto) membros.set(nome, foto);
+  });
+  const titulo = document.createElement('h3');
+  titulo.textContent = `Participantes — ${membros.size}`;
+  painelMembros.replaceChildren(titulo, ...[...membros].map(([nome, foto]) => {
+    const item = document.createElement('div');
+    item.className = 'membro';
+    const img = document.createElement('img');
+    img.src = foto;
+    img.alt = '';
+    const texto = document.createElement('span');
+    texto.textContent = nome;
+    item.append(img, texto);
+    return item;
+  }));
+}
+new MutationObserver(atualizarMembros).observe(chatArea, { childList: true });
+atualizarMembros();
