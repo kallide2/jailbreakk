@@ -359,45 +359,6 @@
     .dc-rail { position: relative; z-index: 2; width: 68px; min-width: 68px; flex-shrink: 0; }
     .dc-topo { width: 100%; }
     .dc-icone { flex-shrink: 0; min-width: 46px; min-height: 46px; }
-    /* Celular deitado: layout fixo, sem animação de deslize */
-    @media (orientation: landscape) {
-      .app-container {
-        transform: none !important;
-        top: 50px !important;
-        left: 25% !important;
-        height: calc(100dvh - 50px) !important;
-        box-sizing: border-box;
-        border-top: 1px solid #44454c;
-        border-left: 1px solid #44454c;
-        border-radius: 22px 0 0 0 !important;
-        box-shadow: none !important;
-        transition: none !important;
-      }
-      .app-container.aberto,
-      .app-container.arrastando { border-radius: 22px 0 0 0 !important; box-shadow: none !important; }
-      .chat-overlay { display: none !important; }
-    }
-    /* Deitado: sem linhas horizontais nem curvas perto da linha vertical; chat cabe na tela */
-    @media (orientation: landscape) {
-      .app-container {
-        width: auto !important;
-        right: 0 !important;
-        border-top: none !important;
-        border-left: none !important;
-        border-radius: 0 !important;
-      }
-      .app-container.aberto,
-      .app-container.arrastando { border-radius: 0 !important; }
-      .dc-surface {
-        border-top: none !important;
-        border-top-left-radius: 0 !important;
-        border-bottom-left-radius: 0 !important;
-      }
-    }
-    @media (orientation: landscape) {
-      .app-container { overflow: visible !important; }
-      .app-container::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; width: 1px; background: #44454c; }
-    }
 
     /* ================= CANAIS DE VOZ (só celular deitado) ================= */
     .lista-canais { display: none; }
@@ -435,30 +396,8 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
 .canal { color: #9198a1; }
 .top-bar:not(.selecionando) { display: none; }
 
-@media (orientation: landscape) {
-  /* Moldura com 4 curvas e o mesmo respiro nos dois lados (68px) */
-  .dc-surface { margin: 0 68px 10px 0; border: 1px solid var(--linha) !important; border-radius: 18px !important; }
-  .app-container, .app-container.aberto, .app-container.arrastando { top: 51px !important; height: calc(100dvh - 62px) !important; right: 69px !important; border-radius: 0 17px 17px 0 !important; }
-  .chat-area, .top-bar.selecionando { border-top-right-radius: 17px; }
-  .input-wrapper { border-bottom-right-radius: 17px; }
-  .app-container::before { background: var(--linha); }
-  .lista-canais { top: 64px; }
-}
 
-/* Topo e base com o mesmo respiro; botões separados e transparentes */
-@media (orientation: landscape) {
-  .side-panel { padding-top: max(10px, env(safe-area-inset-top)); }
-  .app-container, .app-container.aberto, .app-container.arrastando { top: 11px !important; height: calc(100dvh - 22px) !important; }
-  .lista-canais { top: 24px; }
-}
 
-/* Mesmo espaçamento em cima, embaixo e nos lados */
-@media (orientation: landscape) {
-  .side-panel { padding: 16px 0 0 !important; }
-  .dc-surface { margin: 0 16px 16px !important; }
-  .app-container, .app-container.aberto, .app-container.arrastando { top: 17px !important; height: calc(100dvh - 34px) !important; right: 17px !important; }
-  .lista-canais { top: 30px; left: 30px; width: calc(25% - 46px); }
-}
 
 /* Mensagens: avatar centralizado com o nome e respiro antes do texto */
 .msg { align-items: flex-start; gap: 12px !important; }
@@ -506,31 +445,62 @@ textarea, input { caret-color: var(--destaque); }
 .input-box:focus-within { border-color: #4a4e73 !important; }
 ::selection { background: rgba(150,157,219,.3); }
 
-/* Linhas: a área do chat fecha a própria moldura, na mesma cor das demais */
+
+
+/* ================= PAISAGEM: layout único ================= */
+/* Uma só moldura (side-panel). O chat fica dentro dela, encaixado no interior,
+   então as bordas de cima e de baixo são a mesma linha para os dois lados.
+   A linha vertical é só a borda esquerda do chat. */
 @media (orientation: landscape) {
-  .app-container, .app-container.aberto, .app-container.arrastando {
-    box-sizing: border-box;
-    top: 16px !important; bottom: 16px !important; right: 16px !important; height: auto !important;
-    border-style: solid !important; border-color: var(--linha) !important; border-width: 1px 1px 1px 0 !important;
-    border-radius: 0 18px 18px 0 !important;
+  :root { --moldura: 16px; }
+
+  .side-panel {
+    inset: var(--moldura) !important;
+    padding: 0 !important;
+    border: 1px solid var(--linha);
+    border-radius: 18px;
+    background: var(--rail) !important;
   }
-  .side-panel .dc-surface { border-color: var(--linha) !important; }
-  .app-container::before { background: var(--linha) !important; }
-}
 
-/* ================= LINHAS: uma só moldura, conectada ================= */
-@media (orientation: landscape) {
-  body:has(.lista-canais .canal)::before,
-  body:has(.lista-canais .canal)::after { content: ''; position: fixed; z-index: 50; pointer-events: none; box-sizing: border-box; top: 16px; bottom: 16px; }
-  body:has(.lista-canais .canal)::after { left: 16px; right: 16px; border: 1px solid var(--linha); border-radius: 18px; }
-  body:has(.lista-canais .canal)::before { left: 25%; width: 1px; background: var(--linha); }
+  .dc-surface {
+    flex: 0 0 25%;
+    width: 25%;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--lateral) !important;
+  }
 
-  /* remove as linhas antigas para não duplicar */
-  .side-panel .dc-surface { border-color: transparent !important; }
-  .app-container, .app-container.aberto, .app-container.arrastando { border-width: 0 !important; }
-  .app-container::before { display: none !important; }
+  .lista-canais {
+    top: 12px;
+    left: 12px;
+    width: calc(25% - 24px);
+  }
 
-  /* mesmo respiro (10px) por dentro da moldura */
-  .lista-canais { top: 26px; left: 26px; width: calc(25% - 36px); }
-  .input-wrapper { padding: 10px !important; }
+  .app-container,
+  .app-container.aberto,
+  .app-container.arrastando {
+    top: calc(var(--moldura) + 1px) !important;
+    bottom: calc(var(--moldura) + 1px) !important;
+    right: calc(var(--moldura) + 1px) !important;
+    left: calc(var(--moldura) + 1px + (100vw - 2 * var(--moldura) - 2px) / 4) !important;
+    width: auto !important;
+    height: auto !important;
+    box-sizing: border-box;
+    border: 0 !important;
+    border-left: 1px solid var(--linha) !important;
+    border-radius: 0 17px 17px 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: none !important;
+    overflow: hidden !important;
+  }
+
+  .chat-overlay { display: none !important; }
+
+  .input-wrapper {
+    padding: 10px 14px !important;
+    background: var(--fundo) !important;
+    border-radius: 0 !important;
+  }
 }
