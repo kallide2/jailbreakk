@@ -479,3 +479,29 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
 .yt-player img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .yt-play { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(0,0,0,.65); }
 .yt-play::after { content: ''; position: absolute; top: 16px; left: 20px; border-style: solid; border-width: 10px 0 10px 16px; border-color: transparent transparent transparent #fff; }
+
+/* Call: avatar no eixo do ícone de som e nome alinhado ao nome do canal */
+.participantes { padding-left: 0 !important; }
+.participante { gap: 5px !important; padding: 3px 4px 3px 3px !important; }
+.participante .avatar-voz { width: 22px; height: 22px; border-width: 1.5px; padding: 0; }
+.participante .avatar-voz .mic { width: 11px; height: 11px; right: -3px; bottom: -3px; }
+.participante .avatar-voz .mic svg { width: 7px; height: 7px; }
+.participante .nome-voz { min-width: 0; font-size: 13px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ================= PALETA DARK SUAVE ================= */
+:root { --rail: #0c0d11; --lateral: #15161c; --fundo: #111217; --campo: #1b1d25; --linha: #262934; --texto: #d9dbe3; --apagado: #858a9b; --destaque: #969ddb; }
+.conteudo { color: var(--texto) !important; }
+.autor { color: #eceef4 !important; }
+.autor time, .yt-site { color: var(--apagado) !important; }
+.canal { color: var(--apagado); }
+.canal:hover, .canal.ativo { color: #eceef4; }
+.canal.ativo svg { stroke: var(--destaque); }
+.canal .tempo { color: var(--destaque); }
+.link-msg, .yt-titulo { color: var(--destaque); }
+.yt-cartao { border-left-color: #c4515c; }
+.avatar-voz.falando { border-color: #6fbf8f; }
+.send-btn { color: var(--destaque) !important; }
+.send-btn svg { fill: currentColor; }
+textarea, input { caret-color: var(--destaque); }
+.input-box:focus-within { border-color: #4a4e73 !important; }
+::selection { background: rgba(150,157,219,.3); }
