@@ -800,33 +800,3 @@ chatForm.addEventListener('submit', async (e) => {
   }
 });
   
-
-/* ================= PARTICIPANTES (celular deitado) ================= */
-const painelMembros = document.createElement('aside');
-painelMembros.className = 'painel-membros';
-sidePanel.append(painelMembros);
-
-// Lista quem aparece nas mensagens carregadas
-function atualizarMembros() {
-  const membros = new Map();
-  chatArea.querySelectorAll('.msg').forEach((msg) => {
-    const nome = msg.querySelector('.autor')?.firstChild?.textContent;
-    const foto = msg.querySelector('img.avatar')?.src;
-    if (nome && foto) membros.set(nome, foto);
-  });
-  const titulo = document.createElement('h3');
-  titulo.textContent = `Participantes — ${membros.size}`;
-  painelMembros.replaceChildren(titulo, ...[...membros].map(([nome, foto]) => {
-    const item = document.createElement('div');
-    item.className = 'membro';
-    const img = document.createElement('img');
-    img.src = foto;
-    img.alt = '';
-    const texto = document.createElement('span');
-    texto.textContent = nome;
-    item.append(img, texto);
-    return item;
-  }));
-}
-new MutationObserver(atualizarMembros).observe(chatArea, { childList: true });
-atualizarMembros();
