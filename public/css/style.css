@@ -423,8 +423,8 @@
       .nome-voz { font-size: 12px; color: #b5b5bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
 
-/* ================= TEMA GRAFITE ================= */
-:root { --rail: #111214; --lateral: #17181c; --fundo: #1c1e23; --campo: #25272e; --linha: #2e3138; }
+/* ================= TEMA ESCURO ================= */
+:root { --rail: #010409; --lateral: #151b23; --fundo: #0d1117; --campo: #212830; --linha: #3d444d; }
 html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important; }
 .app-container, .chat-area, .input-wrapper, .top-bar, .digitando, .midia { background: var(--fundo) !important; }
 .dc-surface { background: var(--lateral) !important; }
@@ -432,20 +432,19 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
 .top-bar { border-color: var(--linha) !important; }
 .dc-icone, .dc-icone.dc-ativo, .avatar-voz .mic { background: var(--campo) !important; border-color: var(--linha) !important; }
 .canal:hover, .canal.ativo, .msg.sel, .celula { background: var(--campo) !important; }
-.canal { color: #a9adb8; }
-.titulo-chat, .painel-membros { display: none; }
+.canal { color: #9198a1; }
+.painel-membros { display: none; }
 .top-bar:not(.selecionando) { display: none; }
 
 @media (orientation: landscape) {
-  /* Curva no encontro da vertical com a horizontal */
-  .dc-surface { border-left: 1px solid var(--linha) !important; border-top: 1px solid var(--linha) !important; border-top-left-radius: 18px !important; }
-  .app-container { top: 51px !important; height: calc(100dvh - 51px) !important; right: 200px !important; }
+  /* Curvas espelhadas nos dois cantos do topo */
+  .dc-surface { margin-right: 200px; border: 1px solid var(--linha) !important; border-bottom: none !important; border-radius: 18px 18px 0 0 !important; }
+  .app-container, .app-container.aberto, .app-container.arrastando { top: 51px !important; height: calc(100dvh - 51px) !important; right: 201px !important; border-radius: 0 17px 0 0 !important; }
+  .chat-area, .top-bar.selecionando { border-top-right-radius: 17px; }
   .app-container::before { background: var(--linha); }
   .lista-canais { top: 64px; }
-  .titulo-chat { display: flex; align-items: center; gap: 8px; position: absolute; top: 0; left: calc(25% + 20px); height: 50px; font-size: 14px; font-weight: 600; color: #f2f3f5; }
-  .titulo-chat span { color: #80848e; font-size: 18px; }
-  .painel-membros { display: block; position: absolute; top: 51px; right: 0; bottom: 0; width: 200px; box-sizing: border-box; padding: 14px 12px; overflow-y: auto; border-left: 1px solid var(--linha); background: var(--lateral); }
-  .painel-membros h3 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #80848e; }
+  .painel-membros { display: block; position: absolute; top: 51px; right: 0; bottom: 0; width: 200px; box-sizing: border-box; padding: 14px 12px; overflow-y: auto; background: var(--rail); }
+  .painel-membros h3 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
   .membro { display: flex; align-items: center; gap: 10px; padding: 5px 4px; font-size: 13px; color: #dbdee1; }
   .membro img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
   .membro span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
