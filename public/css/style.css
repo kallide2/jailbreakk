@@ -505,3 +505,15 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
 textarea, input { caret-color: var(--destaque); }
 .input-box:focus-within { border-color: #4a4e73 !important; }
 ::selection { background: rgba(150,157,219,.3); }
+
+/* Linhas: a área do chat fecha a própria moldura, na mesma cor das demais */
+@media (orientation: landscape) {
+  .app-container, .app-container.aberto, .app-container.arrastando {
+    box-sizing: border-box;
+    top: 16px !important; bottom: 16px !important; right: 16px !important; height: auto !important;
+    border-style: solid !important; border-color: var(--linha) !important; border-width: 1px 1px 1px 0 !important;
+    border-radius: 0 18px 18px 0 !important;
+  }
+  .side-panel .dc-surface { border-color: var(--linha) !important; }
+  .app-container::before { background: var(--linha) !important; }
+}
