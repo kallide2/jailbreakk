@@ -459,3 +459,12 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
   .app-container, .app-container.aberto, .app-container.arrastando { top: 17px !important; height: calc(100dvh - 34px) !important; right: 17px !important; }
   .lista-canais { top: 30px; left: 30px; width: calc(25% - 46px); }
 }
+
+/* Mensagens: avatar centralizado com o nome e respiro antes do texto */
+.msg { align-items: flex-start; gap: 12px !important; }
+.lado, .lado .avatar { width: 34px !important; }
+.lado .avatar { height: 34px !important; }
+.conteudo { line-height: 20px !important; }
+.autor { display: flex !important; align-items: center; height: 34px; margin-bottom: 4px; line-height: 18px !important; }
+.autor time { margin-left: 8px; }
+.msg.inicio { padding-top: 16px !important; }
