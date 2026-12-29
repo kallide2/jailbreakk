@@ -801,14 +801,10 @@ chatForm.addEventListener('submit', async (e) => {
 });
   
 
-/* ================= CABEÇALHO E PARTICIPANTES (celular deitado) ================= */
-const tituloChat = document.createElement('div');
-tituloChat.className = 'titulo-chat';
-tituloChat.innerHTML = '<span>#</span>chat-admin';
-
+/* ================= PARTICIPANTES (celular deitado) ================= */
 const painelMembros = document.createElement('aside');
 painelMembros.className = 'painel-membros';
-sidePanel.append(tituloChat, painelMembros);
+sidePanel.append(painelMembros);
 
 // Lista quem aparece nas mensagens carregadas
 function atualizarMembros() {
