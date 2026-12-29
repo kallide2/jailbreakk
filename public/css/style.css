@@ -450,3 +450,11 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
 .dc-rail .dc-icone.dc-ativo { border-color: #f0f6fc !important; color: #f0f6fc; }
 .dc-rail .dc-icone svg, .dc-rail .dc-icone.dc-ativo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .dc-rail .dc-mais, .dc-rail .dc-mais:hover { color: #3fb950; }
+
+/* Topo e base com o mesmo respiro; botões separados e transparentes */
+.dc-rail .dc-topo { gap: 18px; }
+@media (orientation: landscape) {
+  .side-panel { padding-top: max(10px, env(safe-area-inset-top)); }
+  .app-container, .app-container.aberto, .app-container.arrastando { top: 11px !important; height: calc(100dvh - 22px) !important; }
+  .lista-canais { top: 24px; }
+}
