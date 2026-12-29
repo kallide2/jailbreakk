@@ -5,6 +5,7 @@ import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimesta
   from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
 import { trocarCodigo, enviarMensagem, apagarMensagens } from './api.js';
+import { anexarTexto } from './youtube.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDcyozrBZ1egJc3EiG3qgrNkOXUMKgdt3U",
@@ -97,17 +98,23 @@ let recebidas = [];
 let ocultas = new Set();
 try { ocultas = new Set(JSON.parse(localStorage.getItem('ocultas')) || []); } catch {}
 
+const elementos = new Map(); // reaproveita mensagens para o vídeo não reiniciar
+
 function desenhar() {
   let anterior = null;
   const itens = recebidas.filter((m) => !ocultas.has(m.id)).map((dados) => {
-    const el = criarMensagem(dados, anterior);
+    const chave = `${dados.id}|${anterior?.id ?? ''}`;
+    const el = elementos.get(chave) || criarMensagem(dados, anterior);
+    elementos.set(chave, el);
     el.dataset.id = dados.id;
     if (dados.uid === auth.currentUser.uid) el.dataset.minha = '1';
     anterior = dados;
     return el;
   });
   const posicao = chatArea.scrollTop;
-  chatArea.replaceChildren(...itens);
+  const atuais = new Set(itens);
+  [...chatArea.children].forEach((el) => { if (!atuais.has(el)) el.remove(); });
+  itens.forEach((el, i) => { if (chatArea.children[i] !== el) chatArea.insertBefore(el, chatArea.children[i] || null); });
   chatArea.scrollTop = selecionadas.size ? posicao : chatArea.scrollHeight;
   const existentes = new Set(itens.map((el) => el.dataset.id));
   selecionadas.forEach((id) => { if (!existentes.has(id)) selecionadas.delete(id); });
@@ -149,6 +156,7 @@ chatArea.addEventListener('contextmenu', (e) => {
   if (msg && tipoPonteiro === 'mouse') alternar(msg.dataset.id);
 });
 chatArea.addEventListener('click', (e) => {
+  if ((segurou || selecionadas.size) && e.target.closest('a')) e.preventDefault();
   if (segurou) { segurou = false; return; }
   const msg = e.target.closest('.msg');
   if (msg && selecionadas.size) alternar(msg.dataset.id);
@@ -629,7 +637,7 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
     conteudo.append(autor);
   }
 
-  if (texto) conteudo.append(texto);
+  if (texto) anexarTexto(conteudo, texto, () => !segurou && !selecionadas.size);
   if (imagem) {
     const fotoEl = document.createElement('img');
     fotoEl.className = 'foto-msg';
