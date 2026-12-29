@@ -244,7 +244,7 @@ let canalAtual = null;        // canal em que o usuário está agora
 let presenca = {};            // espelho do Firebase: voz/{canal}/{uid}
 let streamLocal = null;       // microfone (mantido ao trocar de canal)
 let ctxAudio = null, timerAnalise = null;
-let mudo = false, vozIniciada = false;
+let vozIniciada = false;
 let inscricoes = [];          // listeners ativos apenas no canal atual
 let filaVoz = Promise.resolve();
 const pcs = new Map();
@@ -262,8 +262,6 @@ sidePanel.append(listaCanais);
 
 const svg = (corpo) => `<svg viewBox="0 0 24 24">${corpo}</svg>`;
 const ICONE_VOZ = '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>';
-const ICONE_MIC = '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>';
-const ICONE_MIC_MUDO = ICONE_MIC + '<path d="M3 3l18 18"/>';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function formatarTempo(ms) {
@@ -283,9 +281,8 @@ function renderizarCanais() {
       : null;
     const participantes = Object.entries(usuarios).map(([uid, u]) => `
       <div class="participante">
-        <div class="avatar-voz${u.falando ? ' falando' : ''}${uid === eu() ? ' eu' : ''}">
+        <div class="avatar-voz${u.falando ? ' falando' : ''}">
           <img src="${esc(u.foto)}" alt="" referrerpolicy="no-referrer">
-          <span class="mic${u.mudo ? ' mudo' : ''}">${svg(u.mudo ? ICONE_MIC_MUDO : ICONE_MIC)}</span>
         </div>
         <span class="nome-voz">${esc(u.nome)}</span>
       </div>`).join('');
@@ -306,7 +303,6 @@ listaCanais.addEventListener('click', (e) => {
   audios.forEach((a) => a.play().catch(() => {}));
   const canal = e.target.closest('.canal');
   if (canal) { entrarOuSair(Number(canal.dataset.canal)); return; }
-  if (e.target.closest('.avatar-voz.eu')) alternarMudo();
 });
 
 function iniciarVoz() {
@@ -343,7 +339,6 @@ async function trocarCanal(n, micPendente) {
     await sairDoCanal();
     pararTracks(streamLocal);
     streamLocal = null;
-    mudo = false;
     renderizarCanais();
     if (micPendente) pararTracks(await micPendente);
     return;
@@ -367,7 +362,6 @@ async function trocarCanal(n, micPendente) {
   if (!uid || !perfil) return;
 
   canalAtual = n;
-  streamLocal.getAudioTracks().forEach((t) => { t.enabled = !mudo; });
 
   const minha = ref(banco, `voz/${n}/${uid}`);
   onDisconnect(minha).remove();
@@ -383,7 +377,7 @@ async function trocarCanal(n, micPendente) {
     nome: perfil.nome,
     foto: perfil.foto,
     entradaEm: serverTimestamp(),
-    mudo,
+    mudo: false,
     falando: false
   });
   iniciarMedidor(n, uid);
@@ -419,12 +413,6 @@ async function sairDoCanal() {
   renderizarCanais();
 }
 
-function alternarMudo() {
-  if (!canalAtual || !streamLocal) return;
-  mudo = !mudo;
-  streamLocal.getAudioTracks().forEach((t) => { t.enabled = !mudo; });
-  update(ref(banco, `voz/${canalAtual}/${eu()}`), { mudo, falando: false }).catch(() => {});
-}
 
 // Detecta quando a pessoa fala e atualiza a borda do avatar
 function iniciarMedidor(n, uid) {
@@ -441,8 +429,8 @@ function iniciarMedidor(n, uid) {
     let soma = 0;
     for (const v of buffer) { const x = (v - 128) / 128; soma += x * x; }
     const volume = Math.sqrt(soma / buffer.length);
-    if (!mudo && volume > 0.035) ultimoSom = Date.now();
-    const falando = !mudo && Date.now() - ultimoSom < 400;
+    if (volume > 0.035) ultimoSom = Date.now();
+    const falando = Date.now() - ultimoSom < 400;
     if (falando !== estado) {
       estado = falando;
       update(ref(banco, `voz/${n}/${uid}`), { falando }).catch(() => {});
