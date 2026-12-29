@@ -433,19 +433,20 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
 .dc-icone, .dc-icone.dc-ativo, .avatar-voz .mic { background: var(--campo) !important; border-color: var(--linha) !important; }
 .canal:hover, .canal.ativo, .msg.sel, .celula { background: var(--campo) !important; }
 .canal { color: #9198a1; }
-.painel-membros { display: none; }
 .top-bar:not(.selecionando) { display: none; }
 
 @media (orientation: landscape) {
-  /* Curvas espelhadas nos dois cantos do topo */
-  .dc-surface { margin-right: 200px; border: 1px solid var(--linha) !important; border-bottom: none !important; border-radius: 18px 18px 0 0 !important; }
-  .app-container, .app-container.aberto, .app-container.arrastando { top: 51px !important; height: calc(100dvh - 51px) !important; right: 201px !important; border-radius: 0 17px 0 0 !important; }
+  /* Moldura com 4 curvas e o mesmo respiro nos dois lados (68px) */
+  .dc-surface { margin: 0 68px 10px 0; border: 1px solid var(--linha) !important; border-radius: 18px !important; }
+  .app-container, .app-container.aberto, .app-container.arrastando { top: 51px !important; height: calc(100dvh - 62px) !important; right: 69px !important; border-radius: 0 17px 17px 0 !important; }
   .chat-area, .top-bar.selecionando { border-top-right-radius: 17px; }
+  .input-wrapper { border-bottom-right-radius: 17px; }
   .app-container::before { background: var(--linha); }
   .lista-canais { top: 64px; }
-  .painel-membros { display: block; position: absolute; top: 51px; right: 0; bottom: 0; width: 200px; box-sizing: border-box; padding: 14px 12px; overflow-y: auto; background: var(--rail); }
-  .painel-membros h3 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
-  .membro { display: flex; align-items: center; gap: 10px; padding: 5px 4px; font-size: 13px; color: #dbdee1; }
-  .membro img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
-  .membro span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Botões circulares só com contorno */
+.dc-rail .dc-icone, .dc-rail .dc-icone:hover, .dc-rail .dc-icone.dc-ativo { background: transparent !important; border: 1.5px solid var(--linha) !important; border-radius: 50% !important; color: #9198a1; }
+.dc-rail .dc-icone.dc-ativo { border-color: #f0f6fc !important; color: #f0f6fc; }
+.dc-rail .dc-icone svg, .dc-rail .dc-icone.dc-ativo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.dc-rail .dc-mais, .dc-rail .dc-mais:hover { color: #3fb950; }
