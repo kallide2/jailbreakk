@@ -538,3 +538,30 @@ textarea, input { caret-color: var(--destaque); }
 }
 /* Quando o separador é o primeiro item, ele leva o empurrão para o fim da lista */
 .chat-area > .separador-dia:first-child { margin-top: auto !important; }
+
+/* Botão de emoji e separador antes do enviar */
+.emoji-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--apagado);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease, transform .1s ease;
+}
+.emoji-btn:hover { color: #eceef4; }
+.emoji-btn:active { transform: scale(0.94); background: var(--campo); }
+.emoji-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.input-divisor {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px 0 6px;
+  background: var(--linha);
+  flex-shrink: 0;
+}
+.input-box .send-btn { margin-left: 4px; }
