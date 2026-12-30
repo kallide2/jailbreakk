@@ -25,12 +25,9 @@
       "$canal": {
         "$uid": {
           ".write": "auth != null && auth.token.nome != null && $uid === auth.uid && $canal.matches(/^[1-3]$/)",
-          ".validate": "newData.hasChildren(['nome','foto','entradaEm','mudo','falando'])",
+          ".validate": "newData.hasChildren(['nome','entradaEm','mudo','falando'])",
           "nome": {
             ".validate": "newData.val() === auth.token.nome"
-          },
-          "foto": {
-            ".validate": "newData.val() === auth.token.foto"
           },
           "entradaEm": {
             ".validate": "newData.isNumber()"
@@ -55,6 +52,10 @@
           ".validate": "newData.hasChildren(['de','canal','tipo','dados'])"
         }
       }
+    },
+    "fotos": {
+      ".read": "auth != null && auth.token.nome != null",
+      ".write": false
     }
   }
 }
