@@ -50,6 +50,7 @@ discordBtn.addEventListener('click', () => {
 function abrirChat() {
   loginScreen.classList.remove('active');
   chatScreen.classList.add('active');
+  registrarSW();
   pararDeOuvir?.();
   pararDeOuvir = onValue(query(mensagens, limitToLast(50)), (snap) => {
     recebidas = [];
@@ -465,6 +466,10 @@ function pararTracks(stream) {
 
 // Cada clique entra numa fila: uma troca só começa depois da anterior terminar
 function entrarOuSair(n) {
+  // Permite o aviso de voz no próprio clique (gesto do usuário)
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
   // Pede o microfone já no clique (gesto do usuário), quando ainda não há um
   const micPendente = canalAtual !== n && !streamLocal ? pedirMicrofone() : null;
   filaVoz = filaVoz.then(() => trocarCanal(n, micPendente)).catch(console.error);
@@ -528,6 +533,7 @@ async function trocarCanal(n, micPendente) {
     if (uid < outro) criarPC(outro, true);
   }));
   inscricoes.push(onChildRemoved(canalRef, (snap) => fecharPC(snap.key)));
+  mostrarAvisoVoz(n);
   renderizarCanais();
 }
 
@@ -548,7 +554,39 @@ async function sairDoCanal() {
     onDisconnect(minhaSaida).cancel();
     await remove(minhaSaida).catch(() => {});
   }
+  fecharAvisoVoz();
   renderizarCanais();
+}
+
+// ===== Aviso de voz (notificação do próprio app) =====
+// Obs.: o aviso "Um site está usando seu microfone" é do Chrome e não pode ser alterado.
+const AVISO_VOZ = 'voz-conectada';
+let registroSW = null;
+
+function registrarSW() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('/sw.js')
+    .then((r) => { registroSW = r; })
+    .catch(console.error);
+}
+
+async function mostrarAvisoVoz(n) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const reg = registroSW || await navigator.serviceWorker?.ready.catch(() => null);
+  if (!reg) return;
+  reg.showNotification(`${n} · BATE PAPO`, {
+    body: 'Voz conectada',
+    tag: AVISO_VOZ,
+    icon: perfil?.foto,
+    silent: true,
+    renotify: false
+  }).catch(console.error);
+}
+
+async function fecharAvisoVoz() {
+  const reg = registroSW || await navigator.serviceWorker?.ready.catch(() => null);
+  if (!reg) return;
+  (await reg.getNotifications({ tag: AVISO_VOZ })).forEach((aviso) => aviso.close());
 }
 
 
