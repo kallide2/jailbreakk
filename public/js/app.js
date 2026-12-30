@@ -90,7 +90,16 @@ function ajustarTela() {
 window.visualViewport?.addEventListener('resize', ajustarTela);
 window.visualViewport?.addEventListener('scroll', ajustarTela);
 
-chatForm.querySelector('.send-btn').addEventListener('pointerdown', (e) => e.preventDefault());
+// Enviar acontece já no toque. No celular o click pode ser perdido quando o teclado
+// fecha ou a tela muda de altura, o que obrigava a tocar duas vezes.
+const botaoEnviar = chatForm.querySelector('.send-btn');
+botaoEnviar.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); // mantém o foco no campo, então o teclado não fecha
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (messageInput.value.trim()) chatForm.requestSubmit();
+  else messageInput.focus();
+});
+botaoEnviar.addEventListener('mousedown', (e) => e.preventDefault());
 
 const selecionadas = new Set();
 let timer = null, inicio = null, segurou = false, tipoPonteiro = '';
@@ -675,6 +684,7 @@ chatForm.addEventListener('submit', async (e) => {
   const texto = messageInput.value.trim();
   const user = auth.currentUser;
   if (!texto || !user || !perfil) return;
+  // Limpa já, para permitir envios seguidos sem esperar o servidor
   messageInput.value = '';
   ajustarCampo();
   messageInput.focus();
@@ -682,7 +692,9 @@ chatForm.addEventListener('submit', async (e) => {
     await enviarMensagem(user, { texto });
   } catch (erro) {
     console.error(erro);
-    messageInput.value = texto;
+    // Se a pessoa já digitou outra coisa, o texto que falhou volta antes dela, sem apagar nada
+    messageInput.value = messageInput.value ? `${texto} ${messageInput.value}` : texto;
+    ajustarCampo();
     alert('Mensagem não enviada. Tente novamente.');
   }
 });
