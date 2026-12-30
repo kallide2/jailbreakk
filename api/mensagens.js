@@ -30,7 +30,7 @@ async function enviar(user, { texto, imagem } = {}, res) {
     return res.status(429).json({ erro: 'Muitas mensagens. Aguarde alguns segundos.' });
   }
   const nova = await db.ref('mensagens').push({
-    ...dados, uid: user.uid, nome: user.nome, foto: user.foto, criadoEm: ServerValue.TIMESTAMP
+    ...dados, uid: user.uid, nome: user.nome, criadoEm: ServerValue.TIMESTAMP
   });
   return res.status(201).json({ id: nova.key });
 }
