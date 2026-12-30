@@ -783,7 +783,7 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm }, 
     const lapis = document.createElement('span');
     lapis.className = 'msg-lapis';
     lapis.setAttribute('aria-hidden', 'true');
-    lapis.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+    lapis.innerHTML = '<svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
     msg.append(lapis);
   }
   return msg;
