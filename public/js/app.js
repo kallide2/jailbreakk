@@ -1,8 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser, signOut }
   from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
-import { getStorage, ref as refArquivo, uploadBytes, getDownloadURL }
-  from "https://www.gstatic.com/firebasejs/12.4.0/firebase-storage.js";
 import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update, onDisconnect, remove, onChildAdded, onChildRemoved }
   from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
@@ -22,7 +20,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const banco = getDatabase(app);
-const storage = getStorage(app);
 const mensagens = ref(banco, 'mensagens');
 const digitandoRef = ref(banco, 'digitando');
 
@@ -41,6 +38,14 @@ function abrirChat() {
   chatScreen.classList.add('active');
   registrarSW();
   pararDeOuvir?.();
+  pararFotos?.();
+  pararFotos = onValue(ref(banco, 'fotos'), (snap) => {
+    fotosCache = snap.val() || {};
+    versaoFotos++;
+    desenhar();
+    renderizarCanais();
+  }, () => {});
+  pararDeOuvir?.();
   pararDeOuvir = onValue(query(mensagens, limitToLast(50)), (snap) => {
     recebidas = [];
     snap.forEach((item) => { recebidas.push({ id: item.key, ...item.val() }); });
@@ -52,7 +57,14 @@ function abrirChat() {
 // ===== Login e cadastro próprios =====
 const formEntrar = $('formEntrar'), formCadastro = $('formCadastro'), authMsg = $('authMsg');
 const fotoInput = $('fotoInput'), fotoPreview = $('fotoPreview'), fotoVazia = $('fotoVazia');
-let fotoArquivo = null;
+let fotoArquivo = null;   // data URL da foto reduzida, pronta para enviar
+
+// Fotos de perfil: ficam no banco (fotos/{uid}) e são buscadas pelo ID da pessoa
+const FOTO_PADRAO = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="%231b1c22"/></svg>';
+let fotosCache = {};
+let versaoFotos = 0;
+let pararFotos = null;
+const fotoDe = (uid, reserva) => fotosCache[uid] || reserva || FOTO_PADRAO;
 
 function mostrarMsg(texto) { authMsg.textContent = texto; authMsg.hidden = !texto; }
 function bloquear(form, ocupado) { form.querySelectorAll('button, input').forEach((el) => { el.disabled = ocupado; }); }
@@ -79,7 +91,7 @@ document.querySelectorAll('.auth-aba').forEach((aba) => {
   });
 });
 
-// Foto: recorta ao centro e reduz para 128 px antes de enviar
+// Foto: recorta ao centro e reduz para 96 px (JPEG em data URL, leve para o banco)
 function reduzirFoto(arquivo) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(arquivo);
@@ -87,10 +99,10 @@ function reduzirFoto(arquivo) {
     img.onload = () => {
       const lado = Math.min(img.width, img.height);
       const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 128;
-      canvas.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 128, 128);
+      canvas.width = canvas.height = 96;
+      canvas.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 96, 96);
       URL.revokeObjectURL(url);
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Imagem inválida.'))), 'image/jpeg', 0.85);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Imagem inválida.')); };
     img.src = url;
@@ -107,7 +119,7 @@ fotoInput.addEventListener('change', async () => {
   }
   try {
     fotoArquivo = await reduzirFoto(arquivo);
-    fotoPreview.src = URL.createObjectURL(fotoArquivo);
+    fotoPreview.src = fotoArquivo;
     fotoPreview.hidden = false;
     fotoVazia.hidden = true;
     mostrarMsg('');
@@ -115,12 +127,6 @@ fotoInput.addEventListener('change', async () => {
     mostrarMsg(traduzirErro(erro));
   }
 });
-
-async function enviarFoto(uid, blob) {
-  const arquivo = refArquivo(storage, `avatars/${uid}.jpg`);
-  await uploadBytes(arquivo, blob, { contentType: 'image/jpeg' });
-  return getDownloadURL(arquivo);
-}
 
 // Abre o chat se a conta tiver perfil; senão encerra a sessão
 async function carregarSessao(forcarToken = false) {
@@ -130,7 +136,7 @@ async function carregarSessao(forcarToken = false) {
     await signOut(auth);
     return false;
   }
-  perfil = { nome: claims.nome, foto: claims.foto };
+  perfil = { nome: claims.nome };
   abrirChat();
   return true;
 }
@@ -176,8 +182,7 @@ formCadastro.addEventListener('submit', async (e) => {
   let conta = null;
   try {
     conta = (await createUserWithEmailAndPassword(auth, email, senha)).user;
-    const foto = await enviarFoto(conta.uid, fotoArquivo);
-    await salvarPerfil(conta, { nome, foto });
+    await salvarPerfil(conta, { nome, foto: fotoArquivo });
     if (!(await carregarSessao(true))) throw new Error('Não foi possível salvar o perfil.');
   } catch (erro) {
     // Desfaz a conta criada, para não sobrar uma conta sem perfil
@@ -246,7 +251,7 @@ function desenhar() {
       && (!anterior || typeof anterior.criadoEm !== 'number' || diaDe(anterior.criadoEm) !== diaDe(dados.criadoEm))) {
       itens.push(criarSeparadorDia(dados.criadoEm));
     }
-    const chave = `${dados.id}|${anterior?.id ?? ''}|${dados.texto ?? ''}|${dados.editadoEm ?? ''}`;
+    const chave = `${dados.id}|${anterior?.id ?? ''}|${dados.texto ?? ''}|${dados.editadoEm ?? ''}|${versaoFotos}`;
     const el = elementos.get(chave) || criarMensagem(dados, anterior);
     elementos.set(chave, el);
     el.dataset.id = dados.id;
@@ -534,7 +539,7 @@ function renderizarCanais() {
     const participantes = Object.entries(usuarios).map(([uid, u]) => `
       <div class="participante">
         <div class="avatar-voz${u.falando ? ' falando' : ''}">
-          <img src="${esc(u.foto)}" alt="" referrerpolicy="no-referrer">
+          <img src="${esc(fotoDe(uid, u.foto))}" alt="" referrerpolicy="no-referrer">
         </div>
         <span class="nome-voz">${esc(u.nome)}</span>
       </div>`).join('');
@@ -631,7 +636,6 @@ async function trocarCanal(n, micPendente) {
 
   await set(minha, {
     nome: perfil.nome,
-    foto: perfil.foto,
     entradaEm: serverTimestamp(),
     mudo: false,
     falando: false
@@ -690,7 +694,7 @@ async function mostrarAvisoVoz(n) {
   reg.showNotification(`${n} · BATE PAPO`, {
     body: 'Voz conectada',
     tag: AVISO_VOZ,
-    icon: perfil?.foto,
+    icon: fotoDe(auth.currentUser?.uid, null),
     silent: true,
     renotify: false
   }).catch(console.error);
@@ -899,7 +903,7 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm }, 
     avatar.className = 'avatar';
     avatar.alt = '';
     avatar.referrerPolicy = 'no-referrer';
-    avatar.src = foto;
+    avatar.src = fotoDe(uid, foto);
 
     const data = new Date(criadoEm);
     const hora = document.createElement('time');
