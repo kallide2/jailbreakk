@@ -504,3 +504,11 @@ textarea, input { caret-color: var(--destaque); }
     border-radius: 0 !important;
   }
 }
+
+/* Respiro entre a borda do bloco de mensagem e o avatar */
+.msg {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
