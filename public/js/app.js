@@ -1,3 +1,4 @@
+import { iniciarEmoji } from './emoji.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
 import { getAuth, signInWithCustomToken, signOut }
   from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
@@ -687,3 +688,5 @@ chatForm.addEventListener('submit', async (e) => {
   }
 });
   
+
+iniciarEmoji(chatForm, messageInput);
