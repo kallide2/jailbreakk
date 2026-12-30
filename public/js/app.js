@@ -1,10 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
-import { getAuth, signInWithCustomToken, signOut }
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser, signOut }
   from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+import { getStorage, ref as refArquivo, uploadBytes, getDownloadURL }
+  from "https://www.gstatic.com/firebasejs/12.4.0/firebase-storage.js";
 import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update, onDisconnect, remove, onChildAdded, onChildRemoved }
   from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
-import { trocarCodigo, enviarMensagem, apagarMensagens, editarMensagem } from './api.js';
+import { salvarPerfil, enviarMensagem, apagarMensagens, editarMensagem } from './api.js';
 import { anexarTexto } from './youtube.js';
 
 const firebaseConfig = {
@@ -20,32 +22,19 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const banco = getDatabase(app);
+const storage = getStorage(app);
 const mensagens = ref(banco, 'mensagens');
 const digitandoRef = ref(banco, 'digitando');
 
 const $ = (id) => document.getElementById(id);
-const loginScreen = $('loginScreen'), chatScreen = $('chatScreen'), discordBtn = $('discordBtn');
+const loginScreen = $('loginScreen'), chatScreen = $('chatScreen');
 const chatForm = $('chatForm'), messageInput = $('messageInput'), chatArea = $('chatArea');
 const sidePanel = $('sidePanel'), chatOverlay = $('chatOverlay');
 let pararDeOuvir = null;
 
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-const CLIENT_ID = '1583345012333346858';
-const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 let perfil = null;
-
-discordBtn.addEventListener('click', () => {
-  if (!location.protocol.startsWith('http')) {
-    alert('Abra o chat pelo endereço do site, não pelo arquivo baixado.');
-    return;
-  }
-  const state = crypto.randomUUID();
-  localStorage.setItem('state', state);
-  location.href = 'https://discord.com/oauth2/authorize?' + new URLSearchParams({
-    client_id: CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT, scope: 'identify', state
-  });
-});
 
 function abrirChat() {
   loginScreen.classList.remove('active');
@@ -60,26 +49,150 @@ function abrirChat() {
   iniciarVoz();
 }
 
-async function iniciar() {
-  const volta = new URLSearchParams(location.search);
-  const code = volta.get('code');
-  if (location.search) history.replaceState(null, '', location.pathname);
-  await auth.authStateReady();
+// ===== Login e cadastro próprios =====
+const formEntrar = $('formEntrar'), formCadastro = $('formCadastro'), authMsg = $('authMsg');
+const fotoInput = $('fotoInput'), fotoPreview = $('fotoPreview'), fotoVazia = $('fotoVazia');
+let fotoArquivo = null;
 
-  if (code && volta.get('state') === localStorage.getItem('state')) {
-    localStorage.removeItem('state');
-    const { token } = await trocarCodigo(code);
-    await signInWithCustomToken(auth, token);
-  }
+function mostrarMsg(texto) { authMsg.textContent = texto; authMsg.hidden = !texto; }
+function bloquear(form, ocupado) { form.querySelectorAll('button, input').forEach((el) => { el.disabled = ocupado; }); }
 
-  if (!auth.currentUser) return;
-  const { claims } = await auth.currentUser.getIdTokenResult();
-  if (!claims.nome) { await signOut(auth); return; } // sessão anônima antiga
-  perfil = { nome: claims.nome, foto: claims.foto };
-  abrirChat();
+const ERROS = {
+  'auth/email-already-in-use': 'Este e-mail já está cadastrado.',
+  'auth/invalid-email': 'E-mail inválido.',
+  'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+  'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/wrong-password': 'E-mail ou senha incorretos.',
+  'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/too-many-requests': 'Muitas tentativas. Tente de novo em alguns minutos.',
+  'auth/network-request-failed': 'Sem conexão. Verifique a internet.'
+};
+const traduzirErro = (erro) => ERROS[erro?.code] || erro?.message || 'Algo deu errado. Tente novamente.';
+
+document.querySelectorAll('.auth-aba').forEach((aba) => {
+  aba.addEventListener('click', () => {
+    const cadastro = aba.dataset.aba === 'cadastro';
+    document.querySelectorAll('.auth-aba').forEach((a) => a.setAttribute('aria-selected', String(a === aba)));
+    formEntrar.hidden = cadastro;
+    formCadastro.hidden = !cadastro;
+    mostrarMsg('');
+  });
+});
+
+// Foto: recorta ao centro e reduz para 128 px antes de enviar
+function reduzirFoto(arquivo) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(arquivo);
+    const img = new Image();
+    img.onload = () => {
+      const lado = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 128;
+      canvas.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 128, 128);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Imagem inválida.'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Imagem inválida.')); };
+    img.src = url;
+  });
 }
 
-iniciar().catch((erro) => alert('Erro no login: ' + erro.message));
+fotoInput.addEventListener('change', async () => {
+  const arquivo = fotoInput.files[0];
+  if (!arquivo) return;
+  if (!arquivo.type.startsWith('image/') || arquivo.size > 10 * 1024 * 1024) {
+    mostrarMsg('Escolha uma imagem de até 10 MB.');
+    fotoInput.value = '';
+    return;
+  }
+  try {
+    fotoArquivo = await reduzirFoto(arquivo);
+    fotoPreview.src = URL.createObjectURL(fotoArquivo);
+    fotoPreview.hidden = false;
+    fotoVazia.hidden = true;
+    mostrarMsg('');
+  } catch (erro) {
+    mostrarMsg(traduzirErro(erro));
+  }
+});
+
+async function enviarFoto(uid, blob) {
+  const arquivo = refArquivo(storage, `avatars/${uid}.jpg`);
+  await uploadBytes(arquivo, blob, { contentType: 'image/jpeg' });
+  return getDownloadURL(arquivo);
+}
+
+// Abre o chat se a conta tiver perfil; senão encerra a sessão
+async function carregarSessao(forcarToken = false) {
+  if (!auth.currentUser) return false;
+  const { claims } = await auth.currentUser.getIdTokenResult(forcarToken);
+  if (!claims.nome) {
+    await signOut(auth);
+    return false;
+  }
+  perfil = { nome: claims.nome, foto: claims.foto };
+  abrirChat();
+  return true;
+}
+
+formEntrar.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const dados = new FormData(formEntrar);
+  bloquear(formEntrar, true);
+  mostrarMsg('');
+  try {
+    await signInWithEmailAndPassword(auth, String(dados.get('email')).trim(), String(dados.get('senha')));
+    const ok = await carregarSessao();
+    if (!ok) mostrarMsg('Esta conta ainda não tem perfil. Crie a conta novamente.');
+  } catch (erro) {
+    mostrarMsg(traduzirErro(erro));
+  } finally {
+    bloquear(formEntrar, false);
+  }
+});
+
+$('btnEsqueciSenha').addEventListener('click', async () => {
+  const email = formEntrar.email.value.trim();
+  if (!email) return mostrarMsg('Digite seu e-mail no campo acima.');
+  try {
+    await sendPasswordResetEmail(auth, email);
+    mostrarMsg('Se o e-mail estiver cadastrado, enviamos o link para redefinir a senha.');
+  } catch (erro) {
+    mostrarMsg(traduzirErro(erro));
+  }
+});
+
+formCadastro.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const dados = new FormData(formCadastro);
+  const nome = String(dados.get('nome')).trim().toLowerCase();
+  const email = String(dados.get('email')).trim();
+  const senha = String(dados.get('senha'));
+  if (!/^[a-z0-9_.]{3,20}$/.test(nome)) return mostrarMsg('Nome de usuário: de 3 a 20 letras minúsculas, números, _ ou .');
+  if (!fotoArquivo) return mostrarMsg('Escolha uma foto de perfil.');
+
+  bloquear(formCadastro, true);
+  mostrarMsg('');
+  let conta = null;
+  try {
+    conta = (await createUserWithEmailAndPassword(auth, email, senha)).user;
+    const foto = await enviarFoto(conta.uid, fotoArquivo);
+    await salvarPerfil(conta, { nome, foto });
+    if (!(await carregarSessao(true))) throw new Error('Não foi possível salvar o perfil.');
+  } catch (erro) {
+    // Desfaz a conta criada, para não sobrar uma conta sem perfil
+    if (conta) await deleteUser(conta).catch(() => {});
+    mostrarMsg(traduzirErro(erro));
+  } finally {
+    bloquear(formCadastro, false);
+  }
+});
+
+async function iniciar() {
+  await auth.authStateReady();
+  await carregarSessao().catch(() => {});
+}
+iniciar();
 
 function ajustarTela() {
   const vv = window.visualViewport;

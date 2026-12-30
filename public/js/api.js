@@ -9,7 +9,8 @@ async function chamar(url, method, corpo, token) {
   return dados;
 }
 
-export const trocarCodigo = (code) => chamar('/api/auth', 'POST', { code });
+export const salvarPerfil = async (user, dados) =>
+  chamar('/api/perfil', 'POST', dados, await user.getIdToken());
 export const enviarMensagem = async (user, corpo) =>
   chamar('/api/mensagens', 'POST', corpo, await user.getIdToken());
 export const editarMensagem = async (user, id, texto) =>
