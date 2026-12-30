@@ -617,3 +617,29 @@ textarea, input { caret-color: var(--destaque); }
 /* Nome e texto mais próximos */
 .autor { height: 20px; margin-bottom: 0 !important; line-height: 20px !important; }
 .msg.inicio .conteudo { padding-top: 0; }
+
+
+/* Barra de edição e campo dentro de uma única moldura: as bordas são desenhadas uma vez só */
+.caixa-entrada { min-width: 0; }
+.caixa-entrada:has(.input-box.em-edicao) {
+  background: var(--campo);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color .2s ease;
+}
+.caixa-entrada:has(.input-box.em-edicao:focus-within) { border-color: #4a4e73; }
+.caixa-entrada .barra-edicao {
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--linha) !important;
+  border-radius: 0 !important;
+  background: var(--lateral);
+}
+.caixa-entrada .input-box.em-edicao {
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.caixa-entrada:has(.input-box.em-edicao) .barra-edicao { border-color: var(--linha) !important; }
