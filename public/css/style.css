@@ -668,21 +668,20 @@ textarea, input { caret-color: var(--destaque); }
   flex: 0 0 38px;
   width: 38px;
   height: 38px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  font-size: 19px;
-  line-height: 1;
-  cursor: pointer;
-  filter: grayscale(1);
-  opacity: .6;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--fundo);
+  color: var(--apagado);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color .15s ease, opacity .15s ease, border-radius .15s ease;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
-.emoji-rail-item:hover { opacity: 1; background: var(--campo); border-radius: 12px; }
-.emoji-rail-item[aria-selected="true"] { opacity: 1; filter: none; background: var(--campo); border-radius: 12px; }
+.emoji-rail-item svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.emoji-rail-item:hover { color: var(--texto); border-color: #3a3f4b; }
+.emoji-rail-item[aria-selected="true"] { color: #fff; background: var(--campo); border-color: #3a3f4b; }
 
 .emoji-conteudo {
   flex: 1;
@@ -744,20 +743,6 @@ textarea, input { caret-color: var(--destaque); }
   color: var(--apagado);
 }
 
-/* Rodapé: nome do emoji sob o cursor */
-.emoji-rodape {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 12px;
-  border-top: 1px solid var(--linha);
-  font-size: 13px;
-  color: var(--apagado);
-}
-.emoji-rodape-icone { font-size: 18px; line-height: 1; }
-.emoji-rodape-nome:empty::before { content: 'Escolha um emoji'; }
-
 /* Figurinha: só as abas e o aviso */
 .emoji-painel[data-tab="figurinha"] .emoji-busca-wrap,
 .emoji-painel[data-tab="figurinha"] .emoji-rail { display: none; }
@@ -767,5 +752,4 @@ textarea, input { caret-color: var(--destaque); }
   .emoji-painel { height: min(300px, 80dvh); }
   .emoji-busca-wrap { margin: 8px 12px; }
   .emoji-busca { height: 32px; }
-  .emoji-rodape { display: none; }
 }
