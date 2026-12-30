@@ -607,6 +607,8 @@ function iniciarMedidor(n, uid) {
     const volume = Math.sqrt(soma / buffer.length);
     if (volume > 0.035) ultimoSom = Date.now();
     const falando = Date.now() - ultimoSom < 400;
+    // Só envia o sinal verde enquanto a pessoa está de fato na call
+    if (canalAtual !== n) return;
     if (falando !== estado) {
       estado = falando;
       update(ref(banco, `voz/${n}/${uid}`), { falando }).catch(() => {});
