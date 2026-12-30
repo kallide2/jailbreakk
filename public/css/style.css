@@ -612,3 +612,7 @@ textarea, input { caret-color: var(--destaque); }
   to { opacity: 1; transform: none; }
 }
 .barra-edicao span { color: var(--texto); font-weight: 600; }
+
+/* Nome e texto mais próximos */
+.autor { height: 20px; margin-bottom: 0 !important; line-height: 20px !important; }
+.msg.inicio .conteudo { padding-top: 0; }
