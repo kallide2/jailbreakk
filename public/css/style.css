@@ -36,24 +36,7 @@
       z-index: 10;
     }
 
-    .discord-btn {
-      position: absolute;
-      top: max(16px, env(safe-area-inset-top));
-      right: max(16px, env(safe-area-inset-right));
-      background-color: #ffffff;
-      color: #000000;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: -0.01em;
-      cursor: pointer;
-      transition: opacity 0.2s ease, transform 0.1s ease;
-    }
 
-    .discord-btn:hover { opacity: 0.9; }
-    .discord-btn:active { transform: scale(0.96); }
 
     /* ================= CHAT SCREEN ================= */
     .app-container {
@@ -643,3 +626,27 @@ textarea, input { caret-color: var(--destaque); }
   background: transparent !important;
 }
 .caixa-entrada:has(.input-box.em-edicao) .barra-edicao { border-color: var(--linha) !important; }
+
+/* ===== Tela de login e cadastro ===== */
+.login-screen.active { display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.auth-card { width: 100%; max-width: 360px; background: #0f0f12; border: 1px solid #1f1f23; border-radius: 14px; padding: 28px 24px; color: #eceef4; }
+.auth-marca { font-size: 18px; font-weight: 700; letter-spacing: .02em; text-align: center; margin-bottom: 20px; }
+.auth-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; margin-bottom: 20px; background: #000; border: 1px solid #1f1f23; border-radius: 10px; }
+.auth-aba { border: 0; background: transparent; color: #8b8b94; padding: 8px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.auth-aba[aria-selected="true"] { background: #1b1c22; color: #fff; }
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-form[hidden] { display: none; }
+.auth-campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #8b8b94; }
+.auth-campo input { height: 44px; padding: 0 12px; background: #000; border: 1px solid #1f1f23; border-radius: 10px; color: #eceef4; font: inherit; font-size: 15px; outline: none; transition: border-color .2s ease; }
+.auth-campo input:focus { border-color: #4a4e73; }
+.auth-enviar { height: 44px; margin-top: 4px; border: 0; border-radius: 10px; background: #fff; color: #000; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity .15s ease, transform .1s ease; }
+.auth-enviar:active { transform: scale(0.98); }
+.auth-link { align-self: center; background: none; border: 0; color: #8b8b94; font: inherit; font-size: 13px; cursor: pointer; }
+.auth-link:hover { color: #eceef4; }
+.auth-form button:disabled, .auth-form input:disabled { opacity: .6; cursor: default; }
+.auth-foto { display: flex; align-items: center; gap: 14px; }
+.auth-foto-botao { width: 64px; height: 64px; flex-shrink: 0; border-radius: 50%; background: #1b1c22; border: 1px dashed #3a3f4b; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; color: #8b8b94; font-size: 24px; }
+.auth-foto-botao img { width: 100%; height: 100%; object-fit: cover; }
+.auth-foto-texto { font-size: 13px; color: #8b8b94; }
+.auth-msg { margin-top: 14px; font-size: 13px; line-height: 1.4; text-align: center; color: #d8a0a0; }
+.auth-msg[hidden] { display: none; }
