@@ -35,6 +35,26 @@ async function enviar(user, { texto, imagem } = {}, res) {
   return res.status(201).json({ id: nova.key });
 }
 
+async function editar(user, { id, texto } = {}, res) {
+  if (typeof id !== 'string' || !/^[\w-]{1,40}$/.test(id)) {
+    return res.status(400).json({ erro: 'Mensagem inválida.' });
+  }
+  if (typeof texto !== 'string' || !texto.trim() || texto.trim().length > MAX_TEXTO) {
+    return res.status(400).json({ erro: 'Texto inválido.' });
+  }
+  const ref = db.ref(`mensagens/${id}`);
+  const atual = (await ref.get()).val();
+  // Só o autor edita, e só mensagens de texto
+  if (!atual || atual.uid !== user.uid || typeof atual.texto !== 'string') {
+    return res.status(403).json({ erro: 'Não foi possível editar esta mensagem.' });
+  }
+  if (!(await dentroDoLimite(user.uid))) {
+    return res.status(429).json({ erro: 'Muitas mensagens. Aguarde alguns segundos.' });
+  }
+  await ref.update({ texto: texto.trim(), editadoEm: ServerValue.TIMESTAMP });
+  return res.status(200).json({ ok: true });
+}
+
 async function apagar(user, { ids } = {}, res) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 50
       || !ids.every((id) => typeof id === 'string' && /^[\w-]{1,40}$/.test(id))) {
@@ -51,6 +71,7 @@ export default async function handler(req, res) {
     const user = await usuarioDaRequisicao(req);
     if (!user) return res.status(401).json({ erro: 'Faça login novamente.' });
     if (req.method === 'POST') return await enviar(user, req.body, res);
+    if (req.method === 'PATCH') return await editar(user, req.body, res);
     if (req.method === 'DELETE') return await apagar(user, req.body, res);
     return res.status(405).json({ erro: 'Método não permitido.' });
   } catch (erro) {
