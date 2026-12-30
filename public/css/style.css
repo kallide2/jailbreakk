@@ -367,7 +367,7 @@
       .canal-bloco { display: flex; flex-direction: column; gap: 4px; }
       .canal { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-radius: 8px; color: #8b8b94; font-size: 14px; font-weight: 500; letter-spacing: .02em; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
       .canal:hover { background: #111113; color: #e4e4e7; }
-      .canal.ativo { background: #111113; color: #f4f4f5; }
+      .canal.ativo { color: #f4f4f5; }
       .canal .icones { display: inline-flex; gap: 2px; }
       .canal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .canal .nome { white-space: nowrap; }
@@ -392,7 +392,8 @@ html, body, .screen, .side-panel, .dc-rail { background: var(--rail) !important;
 .input-box { background: var(--campo) !important; border-color: var(--linha) !important; }
 .top-bar { border-color: var(--linha) !important; }
 .dc-icone, .dc-icone.dc-ativo, .avatar-voz .mic { background: var(--campo) !important; border-color: var(--linha) !important; }
-.canal:hover, .canal.ativo, .msg.sel, .celula { background: var(--campo) !important; }
+.canal:hover, .msg.sel, .celula { background: var(--campo) !important; }
+.canal.ativo { background: transparent !important; }
 .canal { color: #9198a1; }
 .top-bar:not(.selecionando) { display: none; }
 
