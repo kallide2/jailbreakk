@@ -72,6 +72,16 @@ function gravarRecente(emoji) {
   } catch {}
 }
 
+const ICONE_CATEGORIA = [
+  // Carinhas, Pessoas e gestos, Animais, Comida, Atividades, Objetos, Símbolos
+  '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/><path d="M9.5 9.5h.01M14.5 9.5h.01"/>',
+  '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  '<circle cx="7" cy="11" r="1.8"/><circle cx="10" cy="6.5" r="1.8"/><circle cx="14" cy="6.5" r="1.8"/><circle cx="17" cy="11" r="1.8"/><path d="M8 17c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 1.4-1.1 2.4-2.5 2.4h-3C9.1 19.4 8 18.4 8 17z"/>',
+  '<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M7 3v2M10 3v2M13 3v2"/>',
+  '<path d="M6 7h12a4 4 0 0 1 4 4v3a3 3 0 0 1-5.5 1.7L15.5 14h-7l-1 1.7A3 3 0 0 1 2 14v-3a4 4 0 0 1 4-4z"/><path d="M7 10v3M5.5 11.5h3"/><circle cx="16" cy="10.5" r=".6"/><circle cx="18" cy="12.5" r=".6"/>',
+  '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+];
 const ICONE = {
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   busca: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
@@ -107,7 +117,7 @@ function criarPainel() {
         <div class="emoji-grade"></div>
       </div>
     </div>
-    <div class="emoji-rodape" aria-live="polite"><span class="emoji-rodape-icone"></span><span class="emoji-rodape-nome"></span></div>`;
+`;
   return painel;
 }
 
@@ -120,18 +130,16 @@ export function iniciarEmoji(form, input) {
   const busca = painel.querySelector('.emoji-busca');
   const rail = painel.querySelector('.emoji-rail');
   const grade = painel.querySelector('.emoji-grade');
-  const rodapeIcone = painel.querySelector('.emoji-rodape-icone');
-  const rodapeNome = painel.querySelector('.emoji-rodape-nome');
 
   // Categorias: Recentes (quando houver) + as demais
   const todas = () => {
     const recentes = lerRecentes();
     const lista = [];
     if (recentes.length) {
-      lista.push({ id: 'recentes', nome: 'Recentes', icone: '🕒', relogio: true,
+      lista.push({ id: 'recentes', nome: 'Recentes', corpo: ICONE.relogio,
         itens: recentes.map((e) => [e, 'recente']) });
     }
-    CATEGORIAS.forEach((c, i) => lista.push({ id: `c${i}`, nome: c.nome, icone: c.icone, itens: c.itens }));
+    CATEGORIAS.forEach((c, i) => lista.push({ id: `c${i}`, nome: c.nome, corpo: ICONE_CATEGORIA[i], itens: c.itens }));
     return lista;
   };
   let ativa = 'c0';
@@ -146,7 +154,7 @@ export function iniciarEmoji(form, input) {
       b.dataset.id = c.id;
       b.title = c.nome;
       b.setAttribute('aria-label', c.nome);
-      b.textContent = c.icone;
+      b.innerHTML = svgIcone(c.corpo);
       b.setAttribute('aria-selected', String(!normalizar(busca.value) && c.id === ativa));
       b.addEventListener('click', () => {
         ativa = c.id;
@@ -204,17 +212,10 @@ export function iniciarEmoji(form, input) {
       item.textContent = emoji;
       item.dataset.nome = chaves.split(' ')[0];
       item.setAttribute('aria-label', chaves.split(' ')[0]);
-      item.addEventListener('pointerenter', () => mostrarRodape(emoji, chaves));
-      item.addEventListener('focus', () => mostrarRodape(emoji, chaves));
       item.addEventListener('click', () => inserir(emoji));
       itensEl.append(item);
     });
     grade.append(itensEl);
-  }
-
-  function mostrarRodape(emoji, chaves) {
-    rodapeIcone.textContent = emoji;
-    rodapeNome.textContent = chaves.split(' ')[0];
   }
 
   function inserir(emoji) {
