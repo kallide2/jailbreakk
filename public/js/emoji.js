@@ -59,17 +59,55 @@ const CATEGORIAS = [
 ];
 
 const normalizar = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const RECENTES_CHAVE = 'emojis-recentes';
+const MAX_RECENTES = 24;
+
+function lerRecentes() {
+  try { return JSON.parse(localStorage.getItem(RECENTES_CHAVE)) || []; } catch { return []; }
+}
+function gravarRecente(emoji) {
+  try {
+    const lista = [emoji, ...lerRecentes().filter((e) => e !== emoji)].slice(0, MAX_RECENTES);
+    localStorage.setItem(RECENTES_CHAVE, JSON.stringify(lista));
+  } catch {}
+}
+
+const ICONE = {
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  busca: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  seta: '<path d="M6 9l6 6 6-6"/>',
+  ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+};
+const svgIcone = (corpo, classe = '') => `<svg viewBox="0 0 24 24" class="${classe}" aria-hidden="true">${corpo}</svg>`;
 
 function criarPainel() {
   const painel = document.createElement('div');
   painel.className = 'emoji-painel';
+  painel.dataset.tab = 'emoji';
   painel.hidden = true;
   painel.innerHTML = `
-    <div class="emoji-topo">
-      <input type="search" class="emoji-busca" placeholder="Buscar emoji" aria-label="Buscar emoji" autocomplete="off" enterkeyhint="search">
-      <div class="emoji-abas" role="tablist" aria-label="Categorias"></div>
+    <div class="emoji-cabecalho">
+      <div class="emoji-abas-topo" role="tablist">
+        <button type="button" class="emoji-tab-topo" role="tab" data-tab="emoji" aria-selected="true">Emoji</button>
+        <button type="button" class="emoji-tab-topo" role="tab" data-tab="figurinha" aria-selected="false">Figurinha</button>
+      </div>
+      <div class="emoji-acoes-topo" aria-hidden="true">
+        ${svgIcone(ICONE.ajustes)}
+        ${svgIcone(ICONE.mais)}
+      </div>
     </div>
-    <div class="emoji-grade"></div>`;
+    <div class="emoji-busca-wrap">
+      ${svgIcone(ICONE.busca, 'emoji-lupa')}
+      <input type="search" class="emoji-busca" placeholder="Encontre o emoji perfeito" aria-label="Encontre o emoji perfeito" autocomplete="off">
+    </div>
+    <div class="emoji-corpo">
+      <nav class="emoji-rail" aria-label="Categorias"></nav>
+      <div class="emoji-conteudo">
+        <div class="emoji-grade"></div>
+      </div>
+    </div>
+    <div class="emoji-rodape" aria-live="polite"><span class="emoji-rodape-icone"></span><span class="emoji-rodape-nome"></span></div>`;
   return painel;
 }
 
@@ -80,48 +118,75 @@ export function iniciarEmoji(form, input) {
   const painel = criarPainel();
   form.closest('.input-wrapper').append(painel);
   const busca = painel.querySelector('.emoji-busca');
-  const abas = painel.querySelector('.emoji-abas');
+  const rail = painel.querySelector('.emoji-rail');
   const grade = painel.querySelector('.emoji-grade');
-  let categoria = 0;
+  const rodapeIcone = painel.querySelector('.emoji-rodape-icone');
+  const rodapeNome = painel.querySelector('.emoji-rodape-nome');
 
-  CATEGORIAS.forEach((c, i) => {
-    const aba = document.createElement('button');
-    aba.type = 'button';
-    aba.className = 'emoji-aba';
-    aba.role = 'tab';
-    aba.title = c.nome;
-    aba.setAttribute('aria-label', c.nome);
-    aba.textContent = c.icone;
-    aba.addEventListener('click', () => {
-      categoria = i;
-      busca.value = '';
-      desenhar();
+  // Categorias: Recentes (quando houver) + as demais
+  const todas = () => {
+    const recentes = lerRecentes();
+    const lista = [];
+    if (recentes.length) {
+      lista.push({ id: 'recentes', nome: 'Recentes', icone: '🕒', relogio: true,
+        itens: recentes.map((e) => [e, 'recente']) });
+    }
+    CATEGORIAS.forEach((c, i) => lista.push({ id: `c${i}`, nome: c.nome, icone: c.icone, itens: c.itens }));
+    return lista;
+  };
+  let ativa = 'c0';
+  let abaAtual = 'emoji';
+
+  function desenharRail() {
+    rail.replaceChildren();
+    todas().forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emoji-rail-item';
+      b.dataset.id = c.id;
+      b.title = c.nome;
+      b.setAttribute('aria-label', c.nome);
+      b.textContent = c.icone;
+      b.setAttribute('aria-selected', String(!normalizar(busca.value) && c.id === ativa));
+      b.addEventListener('click', () => {
+        ativa = c.id;
+        busca.value = '';
+        desenhar();
+      });
+      rail.append(b);
     });
-    abas.append(aba);
-  });
+  }
 
   function desenhar() {
+    if (abaAtual === 'figurinha') {
+      grade.replaceChildren();
+      const vazio = document.createElement('div');
+      vazio.className = 'emoji-vazio';
+      vazio.textContent = 'Figurinhas em breve';
+      grade.append(vazio);
+      return;
+    }
+    const categorias = todas();
+    if (!categorias.some((c) => c.id === ativa)) ativa = categorias[0].id;
     const termo = normalizar(busca.value);
-    grade.replaceChildren();
-    abas.querySelectorAll('.emoji-aba').forEach((a, i) => {
-      const ativa = !termo && i === categoria;
-      a.setAttribute('aria-selected', String(ativa));
-    });
+    desenharRail();
 
-    let lista;
     let titulo;
+    let lista;
     if (termo) {
-      lista = CATEGORIAS.flatMap((c) => c.itens).filter(([, chaves]) => normalizar(chaves).includes(termo));
       titulo = 'Resultados';
+      lista = CATEGORIAS.flatMap((c) => c.itens).filter(([, chaves]) => normalizar(chaves).includes(termo));
     } else {
-      lista = CATEGORIAS[categoria].itens;
-      titulo = CATEGORIAS[categoria].nome;
+      const atual = categorias.find((c) => c.id === ativa);
+      titulo = atual.nome;
+      lista = atual.itens;
     }
 
-    const cabecalho = document.createElement('div');
-    cabecalho.className = 'emoji-titulo';
-    cabecalho.textContent = titulo;
-    grade.append(cabecalho);
+    grade.replaceChildren();
+    const cab = document.createElement('div');
+    cab.className = 'emoji-titulo';
+    cab.innerHTML = `<span>${titulo}</span>${svgIcone(ICONE.seta)}`;
+    grade.append(cab);
 
     if (!lista.length) {
       const vazio = document.createElement('div');
@@ -130,16 +195,26 @@ export function iniciarEmoji(form, input) {
       grade.append(vazio);
       return;
     }
+    const itensEl = document.createElement('div');
+    itensEl.className = 'emoji-itens';
     lista.forEach(([emoji, chaves]) => {
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'emoji-item';
       item.textContent = emoji;
-      item.title = chaves.split(' ')[0];
-      item.setAttribute('aria-label', chaves);
+      item.dataset.nome = chaves.split(' ')[0];
+      item.setAttribute('aria-label', chaves.split(' ')[0]);
+      item.addEventListener('pointerenter', () => mostrarRodape(emoji, chaves));
+      item.addEventListener('focus', () => mostrarRodape(emoji, chaves));
       item.addEventListener('click', () => inserir(emoji));
-      grade.append(item);
+      itensEl.append(item);
     });
+    grade.append(itensEl);
+  }
+
+  function mostrarRodape(emoji, chaves) {
+    rodapeIcone.textContent = emoji;
+    rodapeNome.textContent = chaves.split(' ')[0];
   }
 
   function inserir(emoji) {
@@ -149,10 +224,24 @@ export function iniciarEmoji(form, input) {
     if (novo.length > input.maxLength) return;
     input.value = novo;
     const pos = inicio + emoji.length;
+    gravarRecente(emoji);
     input.focus();
     input.setSelectionRange(pos, pos);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
+
+  painel.querySelectorAll('.emoji-tab-topo').forEach((t) => {
+    t.addEventListener('click', () => {
+      abaAtual = t.dataset.tab;
+      painel.dataset.tab = abaAtual;
+      painel.querySelectorAll('.emoji-tab-topo').forEach((o) => o.setAttribute('aria-selected', String(o === t)));
+      busca.value = '';
+      desenhar();
+    });
+  });
+
+  busca.addEventListener('input', () => desenhar());
+  busca.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
 
   const fechar = () => { painel.hidden = true; };
   const alternar = () => {
@@ -160,13 +249,10 @@ export function iniciarEmoji(form, input) {
     if (!painel.hidden) desenhar();
   };
 
-  // Mantém o foco no campo de texto ao tocar no botão e nos itens
-  botao.addEventListener('pointerdown', (e) => e.preventDefault());
-  abas.addEventListener('pointerdown', (e) => e.preventDefault());
-  grade.addEventListener('pointerdown', (e) => e.preventDefault());
+  // Mantém o foco no campo de texto ao tocar no botão, abas, categorias e itens
+  [botao, painel.querySelector('.emoji-abas-topo'), rail, grade].forEach((el) =>
+    el.addEventListener('pointerdown', (e) => { if (e.target !== busca) e.preventDefault(); }));
   botao.addEventListener('click', alternar);
-  busca.addEventListener('input', () => desenhar());
-  busca.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
 
   document.addEventListener('pointerdown', (e) => {
     if (painel.hidden) return;
