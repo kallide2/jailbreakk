@@ -9,7 +9,48 @@
 <body>
 
   <section class="screen login-screen active" id="loginScreen">
-    <button type="button" class="discord-btn" id="discordBtn">Continue with Discord</button>
+    <div class="auth-card">
+      <div class="auth-marca">Jailbreakk</div>
+
+      <div class="auth-abas" role="tablist">
+        <button type="button" class="auth-aba" role="tab" data-aba="entrar" aria-selected="true">Entrar</button>
+        <button type="button" class="auth-aba" role="tab" data-aba="cadastro" aria-selected="false">Criar conta</button>
+      </div>
+
+      <form class="auth-form" id="formEntrar" novalidate>
+        <label class="auth-campo"><span>E-mail</span>
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+        <label class="auth-campo"><span>Senha</span>
+          <input type="password" name="senha" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="auth-enviar">Entrar</button>
+        <button type="button" class="auth-link" id="btnEsqueciSenha">Esqueci a senha</button>
+      </form>
+
+      <form class="auth-form" id="formCadastro" novalidate hidden>
+        <div class="auth-foto">
+          <label class="auth-foto-botao" title="Escolher foto">
+            <img id="fotoPreview" alt="" hidden>
+            <span id="fotoVazia" aria-hidden="true">+</span>
+            <input type="file" id="fotoInput" accept="image/*" hidden>
+          </label>
+          <span class="auth-foto-texto">Foto de perfil</span>
+        </div>
+        <label class="auth-campo"><span>Nome de usuário</span>
+          <input type="text" name="nome" autocomplete="username" maxlength="20" required>
+        </label>
+        <label class="auth-campo"><span>E-mail</span>
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+        <label class="auth-campo"><span>Senha (mínimo 6 caracteres)</span>
+          <input type="password" name="senha" autocomplete="new-password" minlength="6" required>
+        </label>
+        <button type="submit" class="auth-enviar">Criar conta</button>
+      </form>
+
+      <p class="auth-msg" id="authMsg" role="alert" hidden></p>
+    </div>
   </section>
 
   <!-- PAINEL LATERAL LIMPO (CINZA ESCURO + CINZA CLARO) -->
