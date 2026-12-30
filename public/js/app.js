@@ -41,10 +41,8 @@ function abrirChat() {
   pararFotos?.();
   pararFotos = onValue(ref(banco, 'fotos'), (snap) => {
     fotosCache = snap.val() || {};
-    versaoFotos++;
-    desenhar();
-    renderizarCanais();
-  }, () => {});
+    atualizarFotosNaTela();
+  }, (erro) => console.error('Não foi possível carregar as fotos:', erro.message));
   pararDeOuvir?.();
   pararDeOuvir = onValue(query(mensagens, limitToLast(50)), (snap) => {
     recebidas = [];
@@ -62,9 +60,17 @@ let fotoArquivo = null;   // data URL da foto reduzida, pronta para enviar
 // Fotos de perfil: ficam no banco (fotos/{uid}) e são buscadas pelo ID da pessoa
 const FOTO_PADRAO = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="%231b1c22"/></svg>';
 let fotosCache = {};
-let versaoFotos = 0;
 let pararFotos = null;
 const fotoDe = (uid, reserva) => fotosCache[uid] || reserva || FOTO_PADRAO;
+
+// Troca a foto já desenhada (chat e voz) sem recriar as mensagens
+function atualizarFotosNaTela() {
+  chatArea.querySelectorAll('img[data-foto-uid]').forEach((img) => {
+    const nova = fotoDe(img.dataset.fotoUid);
+    if (img.src !== nova) img.src = nova;
+  });
+  renderizarCanais();
+}
 
 function mostrarMsg(texto) { authMsg.textContent = texto; authMsg.hidden = !texto; }
 function bloquear(form, ocupado) { form.querySelectorAll('button, input').forEach((el) => { el.disabled = ocupado; }); }
@@ -251,7 +257,7 @@ function desenhar() {
       && (!anterior || typeof anterior.criadoEm !== 'number' || diaDe(anterior.criadoEm) !== diaDe(dados.criadoEm))) {
       itens.push(criarSeparadorDia(dados.criadoEm));
     }
-    const chave = `${dados.id}|${anterior?.id ?? ''}|${dados.texto ?? ''}|${dados.editadoEm ?? ''}|${versaoFotos}`;
+    const chave = `${dados.id}|${anterior?.id ?? ''}|${dados.texto ?? ''}|${dados.editadoEm ?? ''}`;
     const el = elementos.get(chave) || criarMensagem(dados, anterior);
     elementos.set(chave, el);
     el.dataset.id = dados.id;
@@ -904,6 +910,7 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm }, 
     avatar.alt = '';
     avatar.referrerPolicy = 'no-referrer';
     avatar.src = fotoDe(uid, foto);
+    avatar.dataset.fotoUid = uid;
 
     const data = new Date(criadoEm);
     const hora = document.createElement('time');
