@@ -100,16 +100,36 @@ try { ocultas = new Set(JSON.parse(localStorage.getItem('ocultas')) || []); } ca
 
 const elementos = new Map(); // reaproveita mensagens para o vídeo não reiniciar
 
+const diaDe = (ms) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+
+function criarSeparadorDia(ms) {
+  const sep = document.createElement('div');
+  sep.className = 'separador-dia';
+  sep.setAttribute('role', 'separator');
+  const rotulo = document.createElement('span');
+  rotulo.textContent = new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  sep.append(rotulo);
+  return sep;
+}
+
 function desenhar() {
   let anterior = null;
-  const itens = recebidas.filter((m) => !ocultas.has(m.id)).map((dados) => {
+  const itens = [];
+  recebidas.filter((m) => !ocultas.has(m.id)).forEach((dados) => {
+    if (typeof dados.criadoEm === 'number'
+      && (!anterior || typeof anterior.criadoEm !== 'number' || diaDe(anterior.criadoEm) !== diaDe(dados.criadoEm))) {
+      itens.push(criarSeparadorDia(dados.criadoEm));
+    }
     const chave = `${dados.id}|${anterior?.id ?? ''}`;
     const el = elementos.get(chave) || criarMensagem(dados, anterior);
     elementos.set(chave, el);
     el.dataset.id = dados.id;
     if (dados.uid === auth.currentUser.uid) el.dataset.minha = '1';
     anterior = dados;
-    return el;
+    itens.push(el);
   });
   const posicao = chatArea.scrollTop;
   const atuais = new Set(itens);
