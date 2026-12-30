@@ -546,24 +546,24 @@ textarea, input { caret-color: var(--destaque); }
 .msg.msg-voltando { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
 .msg.em-edicao { background: var(--campo); }
 
-/* Ícone de lápis que aparece ao arrastar */
+/* Botão de lápis que aparece ao arrastar */
 .msg-lapis {
   position: absolute;
-  right: 14px;
+  right: 16px;
   top: 50%;
-  width: 28px;
-  height: 28px;
-  margin-top: -14px;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
   border-radius: 50%;
-  background: var(--campo);
-  color: var(--texto);
+  background: #7a7b85;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
   pointer-events: none;
 }
-.msg-lapis svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.msg-lapis svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Marca "(editado)" ao lado do texto */
 .editado {
