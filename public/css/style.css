@@ -538,3 +538,77 @@ textarea, input { caret-color: var(--destaque); }
 }
 /* Quando o separador é o primeiro item, ele leva o empurrão para o fim da lista */
 .chat-area > .separador-dia:first-child { margin-top: auto !important; }
+
+/* ===== Editar mensagem ===== */
+.msg { position: relative; }
+.msg[data-editavel] { touch-action: pan-y; }
+.msg.msg-deslizando { transition: none; }
+.msg.msg-voltando { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.msg.em-edicao { background: var(--campo); }
+
+/* Ícone de lápis que aparece ao arrastar */
+.msg-lapis {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 50%;
+  background: var(--campo);
+  color: var(--texto);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.msg-lapis svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Marca "(editado)" ao lado do texto */
+.editado {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--apagado);
+  white-space: nowrap;
+}
+
+/* Barra "Editando mensagem" acima do campo */
+.barra-edicao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -1px -1px;
+  padding: 7px 12px 7px 14px;
+  background: var(--lateral);
+  border: 1px solid var(--linha);
+  border-radius: 10px 10px 0 0;
+  font-size: 12px;
+  color: var(--apagado);
+  animation: barraEntrar .22s ease both;
+}
+.barra-edicao[hidden] { display: none; }
+.barra-edicao button {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--apagado);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.barra-edicao button:hover { background: var(--campo); color: var(--texto); }
+.barra-edicao svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.input-box.em-edicao { border-top-left-radius: 0; border-top-right-radius: 0; }
+
+@keyframes barraEntrar {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.barra-edicao span { color: var(--texto); font-weight: 600; }
