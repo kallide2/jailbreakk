@@ -4,7 +4,7 @@ import { getAuth, signInWithCustomToken, signOut }
 import { getDatabase, ref, push, set, query, limitToLast, onValue, serverTimestamp, update, onDisconnect, remove, onChildAdded, onChildRemoved }
   from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
-import { trocarCodigo, enviarMensagem, apagarMensagens } from './api.js';
+import { trocarCodigo, enviarMensagem, apagarMensagens, editarMensagem } from './api.js';
 import { anexarTexto } from './youtube.js';
 
 const firebaseConfig = {
@@ -132,11 +132,15 @@ function desenhar() {
       && (!anterior || typeof anterior.criadoEm !== 'number' || diaDe(anterior.criadoEm) !== diaDe(dados.criadoEm))) {
       itens.push(criarSeparadorDia(dados.criadoEm));
     }
-    const chave = `${dados.id}|${anterior?.id ?? ''}`;
+    const chave = `${dados.id}|${anterior?.id ?? ''}|${dados.texto ?? ''}|${dados.editadoEm ?? ''}`;
     const el = elementos.get(chave) || criarMensagem(dados, anterior);
     elementos.set(chave, el);
     el.dataset.id = dados.id;
-    if (dados.uid === auth.currentUser.uid) el.dataset.minha = '1';
+    if (dados.uid === auth.currentUser.uid) {
+      el.dataset.minha = '1';
+      if (dados.texto) el.dataset.editavel = '1';
+      else delete el.dataset.editavel;
+    }
     anterior = dados;
     itens.push(el);
   });
@@ -147,6 +151,8 @@ function desenhar() {
   chatArea.scrollTop = selecionadas.size ? posicao : chatArea.scrollHeight;
   const existentes = new Set(itens.map((el) => el.dataset.id));
   selecionadas.forEach((id) => { if (!existentes.has(id)) selecionadas.delete(id); });
+  if (editandoId && !existentes.has(editandoId)) cancelarEdicao();
+  marcarEdicao();
   mostrarSelecao();
 }
 
@@ -185,11 +191,114 @@ chatArea.addEventListener('contextmenu', (e) => {
   if (msg && tipoPonteiro === 'mouse') alternar(msg.dataset.id);
 });
 chatArea.addEventListener('click', (e) => {
+  if (Date.now() - arrastouEm < 400) { e.preventDefault(); return; }
   if ((segurou || selecionadas.size) && e.target.closest('a')) e.preventDefault();
   if (segurou) { segurou = false; return; }
   const msg = e.target.closest('.msg');
   if (msg && selecionadas.size) alternar(msg.dataset.id);
 });
+
+// ===== Editar: arrastar a sua mensagem para a esquerda =====
+const LIMITE_ARRASTE = 64;   // px para acionar a edição
+const MAX_ARRASTE = 96;      // px de deslocamento máximo
+let arraste = null;
+let arrastouEm = 0;
+const barraEdicao = $('barraEdicao');
+let editandoId = null, editandoOriginal = '', salvandoEdicao = false;
+
+chatArea.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || selecionadas.size) return;
+  const msg = e.target.closest('.msg[data-editavel]');
+  if (!msg) return;
+  arraste = { el: msg, x: e.clientX, y: e.clientY, dx: 0, ativo: false };
+});
+chatArea.addEventListener('pointermove', (e) => {
+  if (!arraste) return;
+  const dx = e.clientX - arraste.x;
+  const dy = e.clientY - arraste.y;
+  if (!arraste.ativo) {
+    // Rolagem vertical tem prioridade: cancela o arraste
+    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { arraste = null; return; }
+    if (dx > -10) return;
+    arraste.ativo = true;
+    cancelarToque();
+    arraste.el.classList.add('msg-deslizando');
+  }
+  const alvo = Math.max(-MAX_ARRASTE, Math.min(0, dx + 10));
+  arraste.dx = alvo;
+  arraste.el.style.transform = `translateX(${alvo}px)`;
+  const lapis = arraste.el.querySelector('.msg-lapis');
+  if (lapis) lapis.style.opacity = Math.min(1, -alvo / LIMITE_ARRASTE);
+});
+
+function terminarArraste(cancelado) {
+  if (!arraste) return;
+  const { el, ativo, dx } = arraste;
+  arraste = null;
+  if (!ativo) return;
+  arrastouEm = Date.now();
+  const lapis = el.querySelector('.msg-lapis');
+  el.classList.remove('msg-deslizando');
+  el.classList.add('msg-voltando');
+  if (!cancelado && dx <= -LIMITE_ARRASTE) {
+    // Pequeno impulso para a esquerda antes de voltar, e abre a edição
+    el.style.transform = 'translateX(-16px)';
+    if (lapis) lapis.style.opacity = 0;
+    setTimeout(() => {
+      el.style.transform = '';
+      el.classList.remove('msg-voltando');
+      iniciarEdicao(el.dataset.id);
+    }, 160);
+  } else {
+    el.style.transform = '';
+    if (lapis) lapis.style.opacity = 0;
+    setTimeout(() => el.classList.remove('msg-voltando'), 240);
+  }
+}
+chatArea.addEventListener('pointerup', () => terminarArraste(false));
+chatArea.addEventListener('pointercancel', () => terminarArraste(true));
+
+function marcarEdicao() {
+  chatArea.querySelectorAll('.msg').forEach((el) => el.classList.toggle('em-edicao', el.dataset.id === editandoId));
+}
+function iniciarEdicao(id) {
+  const dados = recebidas.find((m) => m.id === id);
+  if (!dados || !dados.texto) return;
+  editandoId = id;
+  editandoOriginal = dados.texto;
+  chatForm.classList.add('em-edicao');
+  barraEdicao.hidden = false;
+  messageInput.value = dados.texto;
+  ajustarCampo();
+  messageInput.focus();
+  messageInput.setSelectionRange(dados.texto.length, dados.texto.length);
+  marcarEdicao();
+}
+function cancelarEdicao() {
+  editandoId = null;
+  editandoOriginal = '';
+  chatForm.classList.remove('em-edicao');
+  barraEdicao.hidden = true;
+  messageInput.value = '';
+  ajustarCampo();
+  marcarEdicao();
+}
+async function salvarEdicao(texto, user) {
+  if (salvandoEdicao) return;
+  if (texto === editandoOriginal) { cancelarEdicao(); return; }
+  salvandoEdicao = true;
+  const id = editandoId;
+  try {
+    await editarMensagem(user, id, texto);
+    if (editandoId === id) cancelarEdicao();
+  } catch (erro) {
+    console.error(erro);
+    alert(erro.message || 'Não foi possível editar a mensagem.');
+  } finally {
+    salvandoEdicao = false;
+  }
+}
+$('btnCancelarEdicao').addEventListener('click', cancelarEdicao);
 
 $('btnVoltar').addEventListener('click', () => { selecionadas.clear(); mostrarSelecao(); });
 $('btnApagar').addEventListener('click', async () => {
@@ -621,7 +730,7 @@ messageInput.addEventListener('input', () => {
 });
 chatForm.addEventListener('submit', pararDigitando);
 
-function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
+function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm }, anterior) {
   const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
     && Math.floor(criadoEm / 60000) === Math.floor(anterior.criadoEm / 60000);
 
@@ -663,7 +772,20 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm }, anterior) {
     fotoEl.src = imagem;
     conteudo.append(fotoEl);
   }
+  if (editadoEm) {
+    const marca = document.createElement('span');
+    marca.className = 'editado';
+    marca.textContent = '(editado)';
+    conteudo.append(marca);
+  }
   msg.append(lado, conteudo);
+  if (texto && uid === auth.currentUser?.uid) {
+    const lapis = document.createElement('span');
+    lapis.className = 'msg-lapis';
+    lapis.setAttribute('aria-hidden', 'true');
+    lapis.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+    msg.append(lapis);
+  }
   return msg;
 }
 
@@ -684,6 +806,7 @@ chatForm.addEventListener('submit', async (e) => {
   const texto = messageInput.value.trim();
   const user = auth.currentUser;
   if (!texto || !user || !perfil) return;
+  if (editandoId) { await salvarEdicao(texto, user); return; }
   // Limpa já, para permitir envios seguidos sem esperar o servidor
   messageInput.value = '';
   ajustarCampo();

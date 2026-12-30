@@ -12,5 +12,7 @@ async function chamar(url, method, corpo, token) {
 export const trocarCodigo = (code) => chamar('/api/auth', 'POST', { code });
 export const enviarMensagem = async (user, corpo) =>
   chamar('/api/mensagens', 'POST', corpo, await user.getIdToken());
+export const editarMensagem = async (user, id, texto) =>
+  chamar('/api/mensagens', 'PATCH', { id, texto }, await user.getIdToken());
 export const apagarMensagens = async (user, ids) =>
   chamar('/api/mensagens', 'DELETE', { ids }, await user.getIdToken());
