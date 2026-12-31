@@ -467,7 +467,7 @@ textarea, input { caret-color: var(--destaque); }
     top: calc(var(--moldura) + 1px) !important;
     bottom: calc(var(--moldura) + 1px) !important;
     right: calc(var(--moldura) + 1px) !important;
-    left: calc(var(--moldura) + 1px + (100vw - 2 * var(--moldura) - 2px) / 4) !important;
+    left: calc(var(--moldura) + 1px + (100vw - 2 * var(--moldura) - 2px) / 6) !important;
     width: auto !important;
     height: auto !important;
     box-sizing: border-box;
@@ -598,7 +598,7 @@ textarea, input { caret-color: var(--destaque); }
 .barra-edicao span { color: var(--texto); font-weight: 600; }
 
 /* Nome e texto mais próximos */
-.autor { height: 20px; margin-top: 7px !important; margin-bottom: -7px !important; line-height: 20px !important; }
+.autor { height: 20px; margin-top: 7px !important; margin-bottom: 4px !important; line-height: 20px !important; }
 .msg.inicio .conteudo { padding-top: 0; }
 
 
