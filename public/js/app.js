@@ -608,6 +608,7 @@ modal.innerHTML = `
       </button>
     </div>
     <div class="modal-corpo"></div>
+    <p class="modal-erro" aria-live="polite"></p>
     <div class="modal-acoes">
       <button type="button" class="modal-botao secundario" data-fechar>Cancelar</button>
       <button type="button" class="modal-botao primario" data-criar></button>
@@ -637,6 +638,9 @@ function abrirModal(tipo) {
     </label>
     <p class="modal-rotulo">Nome do canal</p>
     <div class="modal-campo"><span>#</span><input type="text" placeholder="novo-canal" maxlength="32" autocomplete="off"></div>
+    ${CATEGORIAS.length ? `
+    <p class="modal-rotulo">Categoria</p>
+    <div class="modal-campo"><select name="categoria"><option value="">Sem categoria</option>${CATEGORIAS.map((c) => `<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join('')}</select></div>` : ''}
     <div class="modal-linha-chave">
       <div><b>Canal privado</b><small>Somente membros e cargos selecionados poderão visualizar esse canal.</small></div>
       <button type="button" class="modal-switch" role="switch" aria-checked="false" aria-label="Canal privado"></button>
@@ -649,6 +653,8 @@ function abrirModal(tipo) {
       <button type="button" class="modal-switch" role="switch" aria-checked="false" aria-label="Categoria privada"></button>
     </div>`;
   modal.querySelector('[data-criar]').textContent = ehCanal ? 'Criar canal' : 'Criar categoria';
+  modal.dataset.tipo = tipo;
+  modal.querySelector('.modal-erro').textContent = '';
   // Não foca o campo: no celular isso abriria o teclado sem a pessoa pedir
   modal.hidden = false;
 }
@@ -665,9 +671,46 @@ function fecharModal() {
 }
 modal.querySelector('.modal-fechar').addEventListener('click', fecharModal);
 modal.querySelector('[data-fechar]').addEventListener('click', fecharModal);
-modal.querySelector('[data-criar]').addEventListener('click', () => {
+// Cria o canal de texto ou a categoria com o nome digitado
+function criarItem() {
+  const ehCanal = modal.dataset.tipo === 'canal';
+  const campo = modal.querySelector('.modal-corpo input[type="text"]');
+  const erro = modal.querySelector('.modal-erro');
+  erro.textContent = '';
+  const nome = campo.value.trim();
+  if (!nome) {
+    erro.textContent = ehCanal ? 'Informe o nome do canal.' : 'Informe o nome da categoria.';
+    campo.focus();
+    return;
+  }
+  if (ehCanal) {
+    const tipo = modal.querySelector('input[name="tipo"]:checked')?.value;
+    if (tipo !== 'texto') {
+      erro.textContent = 'Por enquanto só é possível criar canais de texto.';
+      return;
+    }
+    // Nome de canal: minúsculas, espaços viram "-", sem símbolos
+    const nomeCanal = nome.toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '');
+    if (!nomeCanal) {
+      erro.textContent = 'Use letras ou números no nome do canal.';
+      return;
+    }
+    const alvo = modal.querySelector('select[name="categoria"]')?.value;
+    const categoria = alvo ? CATEGORIAS.find((c) => c.nome === alvo) : null;
+    (categoria ? categoria.canais : CANAIS_SOLTOS).push({ nome: nomeCanal });
+  } else {
+    if (CATEGORIAS.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) {
+      erro.textContent = 'Já existe uma categoria com esse nome.';
+      return;
+    }
+    CATEGORIAS.push({ nome, canais: [] });
+  }
   fecharModal();
-  alert('Criação de canais e categorias em breve.');
+  renderizarCanais();
+}
+modal.querySelector('[data-criar]').addEventListener('click', criarItem);
+modal.querySelector('.modal-corpo').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') criarItem();
 });
 document.addEventListener('pointerdown', (e) => {
   if (!menuServidor.hidden && !menuServidor.contains(e.target) && !cabecalhoServidor.contains(e.target)) fecharMenuServidor();
@@ -690,8 +733,19 @@ function formatarTempo(ms) {
 const CATEGORIAS = [];   // [{ nome, canais: [{ nome }] }]
 const categoriasRecolhidas = new Set();
 
+const CANAIS_SOLTOS = [];   // canais de texto sem categoria: [{ nome }]
+
+function canalTextoHtml(c) {
+  return `
+    <button type="button" class="canal-texto">
+      <span class="canal-hash">#</span>
+      <span class="canal-nome">${esc(c.nome)}</span>
+    </button>`;
+}
+
 function htmlCategorias() {
-  return CATEGORIAS.map((cat) => {
+  const soltos = CANAIS_SOLTOS.map(canalTextoHtml).join('');
+  const categorias = CATEGORIAS.map((cat) => {
     const recolhida = categoriasRecolhidas.has(cat.nome);
     return `
       <div class="categoria${recolhida ? ' recolhida' : ''}">
@@ -699,15 +753,10 @@ function htmlCategorias() {
           <span>${esc(cat.nome)}</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <div class="categoria-canais">
-          ${cat.canais.map((c) => `
-            <button type="button" class="canal-texto">
-              <span class="canal-hash">#</span>
-              <span class="canal-nome">${esc(c.nome)}</span>
-            </button>`).join('')}
-        </div>
+        <div class="categoria-canais">${cat.canais.map(canalTextoHtml).join('')}</div>
       </div>`;
   }).join('');
+  return soltos + categorias;
 }
 
 // Abre e fecha uma categoria ao clicar no nome dela
