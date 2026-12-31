@@ -746,6 +746,10 @@ cartaoPerfil.innerHTML = `
   <div class="cp-banner"></div>
   <div class="cp-corpo">
     <div class="cp-avatar"><img alt="" referrerpolicy="no-referrer"></div>
+    <div class="cp-recado">
+      <span class="cp-mais"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+      <span>Acabei de ler...</span>
+    </div>
     <div class="cp-info">
       <div class="cp-nome"></div>
       <div class="cp-usuario"></div>
