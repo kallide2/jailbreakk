@@ -329,11 +329,13 @@ const MAX_ARRASTE = 96;      // px de deslocamento máximo
 let arraste = null;
 let arrastouEm = 0;
 const barraEdicao = $('barraEdicao');
+const textoBarra = $('textoBarra');
 let editandoId = null, editandoOriginal = '', salvandoEdicao = false;
+let respondendo = null;   // { id, nome, texto } da mensagem que está sendo respondida
 
 chatArea.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || selecionadas.size) return;
-  const msg = e.target.closest('.msg[data-editavel]');
+  const msg = e.target.closest('.msg');
   if (!msg) return;
   arraste = { el: msg, x: e.clientX, y: e.clientY, dx: 0, ativo: false };
 });
@@ -344,16 +346,19 @@ chatArea.addEventListener('pointermove', (e) => {
   if (!arraste.ativo) {
     // Rolagem vertical tem prioridade: cancela o arraste
     if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { arraste = null; return; }
-    if (dx > -10) return;
+    // Para a esquerda só edita (mensagem própria); para a direita responde (qualquer mensagem)
+    if (Math.abs(dx) < 10) return;
+    if (dx < 0 && arraste.el.dataset.editavel !== '1') return;
     arraste.ativo = true;
     cancelarToque();
     arraste.el.classList.add('msg-deslizando');
   }
-  const alvo = Math.max(-MAX_ARRASTE, Math.min(0, dx + 10));
+  const sinal = dx < 0 ? -1 : 1;
+  const alvo = Math.max(-MAX_ARRASTE, Math.min(MAX_ARRASTE, dx - sinal * 10));
   arraste.dx = alvo;
   arraste.el.style.transform = `translateX(${alvo}px)`;
   const lapis = arraste.el.querySelector('.msg-lapis');
-  if (lapis) lapis.style.opacity = Math.min(1, -alvo / LIMITE_ARRASTE);
+  if (lapis && alvo < 0) lapis.style.opacity = Math.min(1, -alvo / LIMITE_ARRASTE);
 });
 
 function terminarArraste(cancelado) {
@@ -374,6 +379,14 @@ function terminarArraste(cancelado) {
       el.classList.remove('msg-voltando');
       iniciarEdicao(el.dataset.id);
     }, 160);
+  } else if (!cancelado && dx >= LIMITE_ARRASTE) {
+    // Impulso para a direita e abre a resposta
+    el.style.transform = 'translateX(16px)';
+    setTimeout(() => {
+      el.style.transform = '';
+      el.classList.remove('msg-voltando');
+      iniciarResposta(el.dataset.id);
+    }, 160);
   } else {
     el.style.transform = '';
     if (lapis) lapis.style.opacity = 0;
@@ -391,8 +404,7 @@ function iniciarEdicao(id) {
   if (!dados || !dados.texto) return;
   editandoId = id;
   editandoOriginal = dados.texto;
-  chatForm.classList.add('em-edicao');
-  barraEdicao.hidden = false;
+  atualizarBarra();
   messageInput.value = dados.texto;
   ajustarCampo();
   messageInput.focus();
@@ -402,11 +414,36 @@ function iniciarEdicao(id) {
 function cancelarEdicao() {
   editandoId = null;
   editandoOriginal = '';
-  chatForm.classList.remove('em-edicao');
-  barraEdicao.hidden = true;
   messageInput.value = '';
+  atualizarBarra();
   ajustarCampo();
   marcarEdicao();
+}
+
+// Barra acima do campo: mostra "Editando mensagem" ou "Respondendo para ..."
+function atualizarBarra() {
+  const ativa = !!(editandoId || respondendo);
+  chatForm.classList.toggle('em-edicao', ativa);
+  barraEdicao.hidden = !ativa;
+  textoBarra.textContent = '';
+  if (editandoId) {
+    textoBarra.textContent = 'Editando mensagem';
+  } else if (respondendo) {
+    const nome = document.createElement('b');
+    nome.textContent = respondendo.nome;
+    textoBarra.append('Respondendo para ', nome);
+  }
+}
+function iniciarResposta(id) {
+  const dados = recebidas.find((m) => m.id === id);
+  if (!dados) return;
+  respondendo = { id, nome: dados.nome, texto: dados.texto || 'Foto' };
+  atualizarBarra();
+  messageInput.focus();
+}
+function cancelarResposta() {
+  respondendo = null;
+  atualizarBarra();
 }
 async function salvarEdicao(texto, user) {
   if (salvandoEdicao) return;
@@ -423,7 +460,7 @@ async function salvarEdicao(texto, user) {
     salvandoEdicao = false;
   }
 }
-$('btnCancelarEdicao').addEventListener('click', cancelarEdicao);
+$('btnCancelarEdicao').addEventListener('click', () => (editandoId ? cancelarEdicao() : cancelarResposta()));
 
 $('btnVoltar').addEventListener('click', () => { selecionadas.clear(); mostrarSelecao(); });
 $('btnApagar').addEventListener('click', async () => {
@@ -893,12 +930,14 @@ messageInput.addEventListener('input', () => {
 });
 chatForm.addEventListener('submit', pararDigitando);
 
-function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm }, anterior) {
-  const agrupada = anterior && anterior.uid === uid && anterior.nome === nome
+function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm, resposta }, anterior) {
+  // Mensagem respondendo outra nunca fica agrupada: mostra sempre o cabeçalho e a citação
+  const agrupada = !resposta && anterior && anterior.uid === uid && anterior.nome === nome
     && Math.floor(criadoEm / 60000) === Math.floor(anterior.criadoEm / 60000);
 
   const msg = document.createElement('div');
   msg.className = agrupada ? 'msg' : 'msg inicio';
+  if (resposta) msg.classList.add('com-resposta');
   const lado = document.createElement('div');
   lado.className = 'lado';
   const conteudo = document.createElement('div');
@@ -942,6 +981,33 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm }, 
     marca.textContent = '(editado)';
     conteudo.append(marca);
   }
+  if (resposta) {
+    // Citação da mensagem respondida, com conector, avatar, nome e trecho
+    const linha = document.createElement('div');
+    linha.className = 'resposta';
+    linha.innerHTML = '<svg class="resposta-seta" viewBox="0 0 34 22"><path d="M4 0v8a6 6 0 0 0 6 6h22"/></svg>';
+    const mini = document.createElement('img');
+    mini.className = 'resposta-foto';
+    mini.alt = '';
+    mini.referrerPolicy = 'no-referrer';
+    mini.src = fotoDe(resposta.uid);
+    mini.dataset.fotoUid = resposta.uid;
+    const nomeResp = document.createElement('span');
+    nomeResp.className = 'resposta-nome';
+    nomeResp.textContent = resposta.nome;
+    const trecho = document.createElement('span');
+    trecho.className = 'resposta-texto';
+    trecho.textContent = resposta.texto;
+    linha.append(mini, nomeResp, trecho);
+    linha.addEventListener('click', () => {
+      const alvo = chatArea.querySelector(`.msg[data-id="${CSS.escape(resposta.id)}"]`);
+      if (!alvo) return;
+      alvo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      alvo.classList.add('destacado');
+      setTimeout(() => alvo.classList.remove('destacado'), 1200);
+    });
+    msg.append(linha);
+  }
   msg.append(lado, conteudo);
   if (texto && uid === auth.currentUser?.uid) {
     const lapis = document.createElement('span');
@@ -972,17 +1038,22 @@ chatForm.addEventListener('submit', async (e) => {
   if (!texto || !user || !perfil) return;
   if (editandoId) { await salvarEdicao(texto, user); return; }
   // Limpa já, para permitir envios seguidos sem esperar o servidor
+  const salvo = respondendo;
+  const respostaA = salvo?.id || null;
+  respondendo = null;
+  atualizarBarra();
   messageInput.value = '';
   ajustarCampo();
   messageInput.focus();
   try {
-    await enviarMensagem(user, { texto });
+    await enviarMensagem(user, respostaA ? { texto, respostaA } : { texto });
   } catch (erro) {
     console.error(erro);
     // Se a pessoa já digitou outra coisa, o texto que falhou volta antes dela, sem apagar nada
     messageInput.value = messageInput.value ? `${texto} ${messageInput.value}` : texto;
+    if (salvo && !respondendo) { respondendo = salvo; atualizarBarra(); }
     ajustarCampo();
-    alert('Mensagem não enviada. Tente novamente.');
+    alert(erro.message || 'Mensagem não enviada. Tente novamente.');
   }
 });
   
