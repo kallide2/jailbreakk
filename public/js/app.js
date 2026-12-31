@@ -678,7 +678,7 @@ function criarItem() {
     }
     const alvo = modal.dataset.categoria;
     const categoria = alvo ? CATEGORIAS.find((c) => c.nome === alvo) : null;
-    (categoria ? categoria.canais : CANAIS_SOLTOS).push({ nome: nomeCanal, tipo });
+    (categoria ? categoria.canais : CANAIS_SOLTOS).push({ id: gerarIdCanal(), nome: nomeCanal, tipo });
   } else {
     if (CATEGORIAS.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) {
       erro.textContent = 'Já existe uma categoria com esse nome.';
@@ -714,14 +714,18 @@ function formatarTempo(ms) {
 const CATEGORIAS = [];   // [{ nome, canais: [{ nome }] }]
 const categoriasRecolhidas = new Set();
 
-const CANAIS_SOLTOS = [];   // canais de texto sem categoria: [{ nome }]
+const CANAIS_SOLTOS = [];   // canais sem categoria: [{ id, nome, tipo }]
 
-let canalTextoAtual = null;   // nome do canal de texto aberto
+// Cada canal tem um id único, para dois canais com o mesmo nome não se confundirem
+const gerarIdCanal = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const todosCanais = () => [...CANAIS_SOLTOS, ...CATEGORIAS.flatMap((c) => c.canais)];
+
+let canalTextoAtual = null;   // id do canal de texto aberto
 
 function canalTextoHtml(c) {
-  const ativo = c.nome === canalTextoAtual ? ' ativo' : '';
+  const ativo = c.id === canalTextoAtual ? ' ativo' : '';
   return `
-    <button type="button" class="canal-texto${ativo}" data-canal="${esc(c.nome)}">
+    <button type="button" class="canal-texto${ativo}" data-canal="${esc(c.id)}">
       <span class="canal-hash">#</span>
       <span class="canal-nome">${esc(c.nome)}</span>
     </button>`;
@@ -729,7 +733,7 @@ function canalTextoHtml(c) {
 
 // Canal de voz: clicar entra na call; mostra quem está dentro e o tempo da call
 function canalVozHtml(c) {
-  const n = c.nome;
+  const n = c.id;   // chave da call no banco (voz/{id})
   const usuarios = presenca[n] || {};
   const entradas = Object.values(usuarios);
   const inicioCall = entradas.length
@@ -746,7 +750,7 @@ function canalVozHtml(c) {
     <div class="canal-bloco">
       <div class="canal${canalAtual === n ? ' ativo' : ''}" data-canal="${esc(n)}">
         <span class="icones">${svg(ICONE_VOZ)}</span>
-        <span class="nome">${esc(n)}</span>
+        <span class="nome">${esc(c.nome)}</span>
         ${inicioCall ? `<span class="tempo" data-inicio="${inicioCall}">${formatarTempo(Date.now() - inicioCall)}</span>` : ''}
       </div>
       ${participantes ? `<div class="participantes">${participantes}</div>` : ''}
@@ -758,9 +762,10 @@ function canalHtml(c) {
 }
 
 // Abre um canal de texto: marca o canal e muda o texto do campo para ele
-function abrirCanalTexto(nome) {
-  canalTextoAtual = nome;
-  messageInput.placeholder = `Conversar em #${nome}`;
+function abrirCanalTexto(id) {
+  canalTextoAtual = id;
+  const canal = todosCanais().find((c) => c.id === id);
+  messageInput.placeholder = `Conversar em #${canal ? canal.nome : ''}`;
   renderizarCanais();
   desenhar();
 }
