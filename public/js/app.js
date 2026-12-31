@@ -685,8 +685,45 @@ function formatarTempo(ms) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${seg}` : `${m}:${seg}`;
 }
 
+// Categorias criadas pela pessoa: cada uma tem seus canais de texto embaixo.
+// Começa vazio; quando houver dados, entram aqui no mesmo formato.
+const CATEGORIAS = [];   // [{ nome, canais: [{ nome }] }]
+const categoriasRecolhidas = new Set();
+
+function htmlCategorias() {
+  return CATEGORIAS.map((cat) => {
+    const recolhida = categoriasRecolhidas.has(cat.nome);
+    return `
+      <div class="categoria${recolhida ? ' recolhida' : ''}">
+        <button type="button" class="categoria-titulo" aria-expanded="${!recolhida}">
+          <span>${esc(cat.nome)}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="categoria-canais">
+          ${cat.canais.map((c) => `
+            <button type="button" class="canal-texto">
+              <span class="canal-hash">#</span>
+              <span class="canal-nome">${esc(c.nome)}</span>
+            </button>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// Abre e fecha uma categoria ao clicar no nome dela
+listaCanais.addEventListener('click', (e) => {
+  const titulo = e.target.closest('.categoria-titulo');
+  if (!titulo) return;
+  const categoria = titulo.parentElement;
+  const nome = titulo.querySelector('span').textContent;
+  const recolhida = categoria.classList.toggle('recolhida');
+  if (recolhida) categoriasRecolhidas.add(nome);
+  else categoriasRecolhidas.delete(nome);
+  titulo.setAttribute('aria-expanded', String(!recolhida));
+});
+
 function renderizarCanais() {
-  listaCanais.innerHTML = CANAIS_VOZ.map((n) => {
+  listaCanais.innerHTML = htmlCategorias() + CANAIS_VOZ.map((n) => {
     const usuarios = presenca[n] || {};
     const entradas = Object.values(usuarios);
     const inicioCall = entradas.length
