@@ -16,7 +16,7 @@ async function dentroDoLimite(uid) {
   return committed;
 }
 
-async function enviar(user, { texto, imagem, respostaA } = {}, res) {
+async function enviar(user, { texto, imagem, respostaA, canal } = {}, res) {
   const dados = {};
   if (typeof texto === 'string' && texto.trim() && texto.trim().length <= MAX_TEXTO) {
     dados.texto = texto.trim();
@@ -41,11 +41,18 @@ async function enviar(user, { texto, imagem, respostaA } = {}, res) {
       texto: typeof original.texto === 'string' ? original.texto.slice(0, 120) : 'Foto'
     };
   }
+  // Canal de texto: sem canal = chat principal; com canal, a mensagem fica só nesse canal
+  if (canal !== undefined && canal !== null && (typeof canal !== 'string' || !/^[\p{L}\p{N}_-]{1,32}$/u.test(canal))) {
+    return res.status(400).json({ erro: 'Canal inválido.' });
+  }
   if (!(await dentroDoLimite(user.uid))) {
     return res.status(429).json({ erro: 'Muitas mensagens. Aguarde alguns segundos.' });
   }
   const nova = await db.ref('mensagens').push({
-    ...dados, ...(resposta && { resposta }), uid: user.uid, nome: user.nome, criadoEm: ServerValue.TIMESTAMP
+    ...dados,
+    ...(resposta && { resposta }),
+    ...(canal && { canal }),
+    uid: user.uid, nome: user.nome, criadoEm: ServerValue.TIMESTAMP
   });
   return res.status(201).json({ id: nova.key });
 }
