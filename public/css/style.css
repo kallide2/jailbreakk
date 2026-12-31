@@ -791,3 +791,15 @@ textarea, input { caret-color: var(--destaque); }
 .modal-erro:empty { display: none; }
 .modal-campo select { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: #eceef4; font: inherit; font-size: 14px; outline: none; }
 .modal-campo select option { background: #111217; color: #eceef4; }
+
+/* Canal de texto aberto e seta da categoria antes do nome */
+.canal-texto.ativo { background: #1b1d24; color: #eceef4; }
+.categoria-titulo { justify-content: flex-start; }
+.categoria-titulo svg { margin-right: 2px; }
+
+/* Linha da categoria com o "+" perto da linha vertical */
+.categoria-linha { display: flex; align-items: center; gap: 4px; padding-right: 2px; }
+.categoria-linha .categoria-titulo { flex: 1; min-width: 0; }
+.categoria-mais { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #9ea3b0; cursor: pointer; }
+.categoria-mais:hover { background: #2a2e38; color: #eceef4; }
+.categoria-mais svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
