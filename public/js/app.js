@@ -562,6 +562,42 @@ cabecalhoServidor.className = 'cabecalho-servidor';
 cabecalhoServidor.innerHTML = '<span>CONCORD</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 sidePanel.append(cabecalhoServidor, listaCanais);
 
+// Menu do servidor: abre ao clicar em CONCORD
+const menuServidor = document.createElement('div');
+menuServidor.className = 'menu-servidor';
+menuServidor.hidden = true;
+menuServidor.innerHTML = `
+  <button type="button" class="menu-item" data-item="canal">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+    <span>Criar canal</span>
+  </button>
+  <button type="button" class="menu-item" data-item="categoria">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
+    <span>Criar categoria</span>
+  </button>`;
+document.body.append(menuServidor);
+
+function fecharMenuServidor() {
+  menuServidor.hidden = true;
+  cabecalhoServidor.classList.remove('aberto');
+}
+cabecalhoServidor.addEventListener('click', () => {
+  if (!menuServidor.hidden) { fecharMenuServidor(); return; }
+  const r = cabecalhoServidor.getBoundingClientRect();
+  menuServidor.style.left = `${r.left + 8}px`;
+  menuServidor.style.top = `${r.bottom + 6}px`;
+  menuServidor.style.width = `${r.width - 16}px`;
+  menuServidor.hidden = false;
+  cabecalhoServidor.classList.add('aberto');
+});
+menuServidor.querySelectorAll('.menu-item').forEach((botao) => botao.addEventListener('click', () => {
+  fecharMenuServidor();
+  alert('Criação de canais e categorias em breve.');
+}));
+document.addEventListener('pointerdown', (e) => {
+  if (!menuServidor.hidden && !menuServidor.contains(e.target) && !cabecalhoServidor.contains(e.target)) fecharMenuServidor();
+});
+
 const svg = (corpo) => `<svg viewBox="0 0 24 24">${corpo}</svg>`;
 const ICONE_VOZ = '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
