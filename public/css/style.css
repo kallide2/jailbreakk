@@ -707,3 +707,9 @@ textarea, input { caret-color: var(--destaque); }
 .participante { padding: 1px 2px; gap: 4px; }
 .participante .avatar-voz { width: 18px; height: 18px; border-width: 1px; }
 .participante .nome-voz { font-size: 11px; line-height: 18px; }
+
+/* Cabeçalho do servidor acima dos canais */
+.cabecalho-servidor { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 48px; padding: 0 14px; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--linha); background: transparent; color: #eceef4; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
+.cabecalho-servidor:hover, .cabecalho-servidor:focus { background: transparent; outline: none; }
+.cabecalho-servidor svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lista-canais { position: static !important; top: auto !important; left: auto !important; width: auto !important; padding: 10px 8px; }
