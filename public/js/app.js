@@ -72,6 +72,7 @@ function atualizarFotosNaTela() {
   });
   renderizarCanais();
   atualizarHud();
+  if (!cartaoPerfil.hidden && cartaoUid) preencherCartao(cartaoUid, cartaoNome);
 }
 
 function mostrarMsg(texto) { authMsg.textContent = texto; authMsg.hidden = !texto; }
@@ -754,19 +755,43 @@ cartaoPerfil.innerHTML = `
       Editar perfil
     </button>
   </div>`;
-// Fica fora do painel rolável e é posicionado logo acima do painel de baixo
+// Fica fora dos painéis com rolagem e é posicionado perto de quem foi clicado
 document.body.append(cartaoPerfil);
-hud.querySelector('.hud-usuario').addEventListener('click', () => {
-  if (!cartaoPerfil.hidden) { cartaoPerfil.hidden = true; return; }
-  const r = hud.getBoundingClientRect();
-  cartaoPerfil.style.left = `${r.left + 10}px`;
-  cartaoPerfil.style.bottom = `${window.innerHeight - r.top + 8}px`;
+let cartaoUid = null, cartaoNome = '';
+
+function preencherCartao(uid, nome) {
+  cartaoUid = uid;
+  cartaoNome = nome;
+  cartaoPerfil.querySelector('.cp-avatar img').src = fotoDe(uid, null);
+  cartaoPerfil.querySelector('.cp-nome').textContent = nome;
+  cartaoPerfil.querySelector('.cp-usuario').textContent = `@${nome}`;
+  // "Editar perfil" aparece só no próprio cartão
+  cartaoPerfil.querySelector('.cp-editar').hidden = uid !== eu();
+}
+
+function fecharCartao() {
+  cartaoPerfil.hidden = true;
+  cartaoUid = null;
+}
+
+function abrirCartao(uid, nome, ancora) {
+  if (!cartaoPerfil.hidden && cartaoUid === uid) { fecharCartao(); return; }
+  preencherCartao(uid, nome);
   cartaoPerfil.hidden = false;
+  const altura = cartaoPerfil.offsetHeight;
+  const largura = cartaoPerfil.offsetWidth;
+  const esquerda = Math.min(Math.max(8, ancora.left), window.innerWidth - largura - 8);
+  let topo = ancora.bottom + 8;
+  if (topo + altura > window.innerHeight - 8) topo = ancora.top - altura - 8;
+  cartaoPerfil.style.left = `${esquerda}px`;
+  cartaoPerfil.style.top = `${Math.max(8, topo)}px`;
+}
+
+hud.querySelector('.hud-usuario').addEventListener('click', (e) => {
+  abrirCartao(eu(), perfil?.nome || '', e.currentTarget.getBoundingClientRect());
 });
 document.addEventListener('pointerdown', (e) => {
-  if (!cartaoPerfil.hidden && !cartaoPerfil.contains(e.target) && !hud.querySelector('.hud-usuario').contains(e.target)) {
-    cartaoPerfil.hidden = true;
-  }
+  if (!cartaoPerfil.hidden && !cartaoPerfil.contains(e.target)) fecharCartao();
 });
 hud.querySelector('[data-acao="mudo"]').addEventListener('click', () => { mutado = !mutado; aplicarAudio(); atualizarHud(); sincronizarMudo(); });
 hud.querySelector('[data-acao="surdo"]').addEventListener('click', () => { surdo = !surdo; aplicarAudio(); atualizarHud(); });
@@ -788,9 +813,6 @@ function atualizarHud() {
   const nome = perfil?.nome || '';
   hud.querySelector('.hud-foto').src = foto;
   hud.querySelector('.hud-nome').textContent = nome;
-  cartaoPerfil.querySelector('.cp-avatar img').src = foto;
-  cartaoPerfil.querySelector('.cp-nome').textContent = nome;
-  cartaoPerfil.querySelector('.cp-usuario').textContent = `@${nome}`;
   for (const [acao, ligado] of [['mudo', mutado], ['surdo', surdo]]) {
     const botao = hud.querySelector(`[data-acao="${acao}"]`);
     botao.classList.toggle('ativo', ligado);
@@ -1045,6 +1067,11 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm, re
     autor.append(nome, hora);
     lado.append(avatar);
     conteudo.append(autor);
+    // Clicar no avatar ou no nome abre o cartão dessa pessoa
+    [avatar, autor].forEach((el) => el.addEventListener('click', () => {
+      if (selecionadas.size || Date.now() - arrastouEm < 400) return;
+      abrirCartao(uid, nome, el.getBoundingClientRect());
+    }));
   }
 
   if (texto) anexarTexto(conteudo, texto, () => !segurou && !selecionadas.size);
