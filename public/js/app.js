@@ -525,7 +525,7 @@ function finalizarDeslize() {
 chatOverlay.addEventListener('click', () => definirAberto(false));
 
 /* ================= CANAIS DE VOZ (deitado) ================= */
-const CANAIS_VOZ = [1, 2, 3];
+const CANAIS_VOZ = [];  // canais de voz removidos da lista
 const RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -592,8 +592,60 @@ cabecalhoServidor.addEventListener('click', () => {
 });
 menuServidor.querySelectorAll('.menu-item').forEach((botao) => botao.addEventListener('click', () => {
   fecharMenuServidor();
-  alert('Criação de canais e categorias em breve.');
+  abrirModal(botao.dataset.item);
 }));
+
+// Janela de criação (canal ou categoria), sobre um fundo escuro que cobre a tela toda
+const modal = document.createElement('div');
+modal.className = 'modal-overlay';
+modal.hidden = true;
+modal.innerHTML = `
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-topo">
+      <h2 class="modal-titulo"></h2>
+      <button type="button" class="modal-fechar" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-corpo"></div>
+    <div class="modal-acoes">
+      <button type="button" class="modal-botao secundario" data-fechar>Cancelar</button>
+      <button type="button" class="modal-botao primario" data-criar></button>
+    </div>
+  </div>`;
+document.body.append(modal);
+
+function abrirModal(tipo) {
+  const ehCanal = tipo === 'canal';
+  modal.querySelector('.modal-titulo').textContent = ehCanal ? 'Criar canal' : 'Criar categoria';
+  modal.querySelector('.modal-corpo').innerHTML = ehCanal ? `
+    <p class="modal-rotulo">Tipo de canal</p>
+    <label class="modal-opcao">
+      <input type="radio" name="tipo" value="texto" checked>
+      <span><b># Texto</b><small>Envie mensagens, imagens e emojis</small></span>
+    </label>
+    <label class="modal-opcao">
+      <input type="radio" name="tipo" value="voz">
+      <span><b>Voz</b><small>Converse com voz</small></span>
+    </label>
+    <p class="modal-rotulo">Nome do canal</p>
+    <div class="modal-campo"><span>#</span><input type="text" placeholder="novo-canal" maxlength="32"></div>`
+    : `
+    <p class="modal-rotulo">Nome da categoria</p>
+    <div class="modal-campo"><input type="text" placeholder="Nova categoria" maxlength="32"></div>`;
+  modal.querySelector('[data-criar]').textContent = ehCanal ? 'Criar canal' : 'Criar categoria';
+  modal.hidden = false;
+  modal.querySelector('input[type="text"]').focus();
+}
+function fecharModal() {
+  modal.hidden = true;
+}
+modal.querySelector('.modal-fechar').addEventListener('click', fecharModal);
+modal.querySelector('[data-fechar]').addEventListener('click', fecharModal);
+modal.querySelector('[data-criar]').addEventListener('click', () => {
+  fecharModal();
+  alert('Criação de canais e categorias em breve.');
+});
 document.addEventListener('pointerdown', (e) => {
   if (!menuServidor.hidden && !menuServidor.contains(e.target) && !cabecalhoServidor.contains(e.target)) fecharMenuServidor();
 });
