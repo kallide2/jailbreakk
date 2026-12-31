@@ -759,3 +759,17 @@ textarea, input { caret-color: var(--destaque); }
 .modal-botao.secundario:hover { background: #343947; }
 .modal-botao.primario { background: #5b5fc7; color: #fff; }
 .modal-botao.primario:hover { background: #6d71d4; }
+
+/* Detalhes da janela de criar canal / categoria */
+.modal-opcao { align-items: center; }
+.modal-opcao-icone { width: 20px; height: 20px; flex-shrink: 0; color: #9ea3b0; display: flex; align-items: center; justify-content: center; }
+.modal-opcao-icone svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.modal-opcao-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.modal-opcao-texto b { font-size: 14px; font-weight: 600; }
+.modal-linha-chave { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; }
+.modal-linha-chave b { display: block; font-size: 14px; font-weight: 600; }
+.modal-linha-chave small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.45; color: #9ea3b0; }
+.modal-switch { position: relative; flex-shrink: 0; width: 40px; height: 22px; border: 0; border-radius: 11px; background: #3a3e4a; cursor: pointer; }
+.modal-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.modal-switch.ligado { background: #5b5fc7; }
+.modal-switch.ligado::after { transform: translateX(18px); }
