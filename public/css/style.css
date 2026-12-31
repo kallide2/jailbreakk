@@ -619,10 +619,12 @@ textarea, input { caret-color: var(--destaque); }
 .hud-usuario { -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
 .cp-editar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px; margin-top: 12px; border: 1px solid var(--linha); border-radius: 8px; background: var(--campo); color: #e4e6ec; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cp-editar:hover { background: #2a2e38; }
+.cp-editar[hidden] { display: none; }
+.lado .avatar, .autor { cursor: pointer; }
 .cp-editar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Cartão de perfil */
-.cartao-perfil { position: fixed; left: 10px; bottom: 76px; width: 260px; z-index: 50; overflow: hidden; border: 1px solid var(--linha); border-radius: 12px; background: #111217; box-shadow: none; }
+.cartao-perfil { position: fixed; top: 0; left: 0; width: 260px; z-index: 50; overflow: hidden; border: 1px solid var(--linha); border-radius: 12px; background: #111217; box-shadow: none; }
 .cartao-perfil[hidden] { display: none; }
 .cp-banner { height: 72px; background: linear-gradient(135deg, #3d4470 0%, #1b1d25 100%); }
 .cp-corpo { position: relative; padding: 0 14px 14px; }
