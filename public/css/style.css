@@ -611,6 +611,19 @@ textarea, input { caret-color: var(--destaque); }
 .resposta:hover .resposta-texto { color: #b5b5bd; }
 .msg.destacado { background: var(--campo) !important; }
 
+/* Painel do usuário na voz: fica embaixo da lista de canais */
+.hud-voz { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 8px 10px; box-sizing: border-box; border-top: 1px solid var(--linha); background: var(--rail); }
+.hud-usuario { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.hud-foto { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #232329; }
+.hud-nome { min-width: 0; font-size: 13px; font-weight: 600; line-height: 32px; color: #e4e6ec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-botoes { display: flex; gap: 4px; flex-shrink: 0; }
+.hud-btn { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #b5b8c4; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.hud-btn:hover { background: var(--campo); }
+.hud-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hud-btn .corte { opacity: 0; }
+.hud-btn.ativo { color: #ed4245; }
+.hud-btn.ativo .corte { opacity: 1; }
+
 
 /* Barra de edição e campo dentro de uma única moldura: as bordas são desenhadas uma vez só */
 .caixa-entrada { min-width: 0; }
