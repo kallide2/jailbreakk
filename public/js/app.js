@@ -754,8 +754,15 @@ cartaoPerfil.innerHTML = `
       Editar perfil
     </button>
   </div>`;
-sidePanel.append(cartaoPerfil);
-hud.querySelector('.hud-usuario').addEventListener('click', () => { cartaoPerfil.hidden = !cartaoPerfil.hidden; });
+// Fica fora do painel rolável e é posicionado logo acima do painel de baixo
+document.body.append(cartaoPerfil);
+hud.querySelector('.hud-usuario').addEventListener('click', () => {
+  if (!cartaoPerfil.hidden) { cartaoPerfil.hidden = true; return; }
+  const r = hud.getBoundingClientRect();
+  cartaoPerfil.style.left = `${r.left + 10}px`;
+  cartaoPerfil.style.bottom = `${window.innerHeight - r.top + 8}px`;
+  cartaoPerfil.hidden = false;
+});
 document.addEventListener('pointerdown', (e) => {
   if (!cartaoPerfil.hidden && !cartaoPerfil.contains(e.target) && !hud.querySelector('.hud-usuario').contains(e.target)) {
     cartaoPerfil.hidden = true;
