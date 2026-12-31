@@ -792,7 +792,8 @@ function abrirCartao(uid, nome, ancora) {
 }
 
 hud.querySelector('.hud-usuario').addEventListener('click', (e) => {
-  abrirCartao(eu(), perfil?.nome || '', e.currentTarget.getBoundingClientRect());
+  // Usa o painel inteiro como âncora: o cartão fica acima dele, com espaço, sem encostar na borda
+  abrirCartao(eu(), perfil?.nome || '', hud.getBoundingClientRect());
 });
 document.addEventListener('pointerdown', (e) => {
   if (!cartaoPerfil.hidden && !cartaoPerfil.contains(e.target)) fecharCartao();
