@@ -346,15 +346,13 @@ chatArea.addEventListener('pointermove', (e) => {
   if (!arraste.ativo) {
     // Rolagem vertical tem prioridade: cancela o arraste
     if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { arraste = null; return; }
-    // Para a esquerda só edita (mensagem própria); para a direita responde (qualquer mensagem)
-    if (Math.abs(dx) < 10) return;
-    if (dx < 0 && arraste.el.dataset.editavel !== '1') return;
+    // Arrastar para a esquerda: edita a sua mensagem, ou responde a de outra pessoa
+    if (dx > -10) return;
     arraste.ativo = true;
     cancelarToque();
     arraste.el.classList.add('msg-deslizando');
   }
-  const sinal = dx < 0 ? -1 : 1;
-  const alvo = Math.max(-MAX_ARRASTE, Math.min(MAX_ARRASTE, dx - sinal * 10));
+  const alvo = Math.max(-MAX_ARRASTE, Math.min(0, dx + 10));
   arraste.dx = alvo;
   arraste.el.style.transform = `translateX(${alvo}px)`;
   const lapis = arraste.el.querySelector('.msg-lapis');
@@ -371,21 +369,15 @@ function terminarArraste(cancelado) {
   el.classList.remove('msg-deslizando');
   el.classList.add('msg-voltando');
   if (!cancelado && dx <= -LIMITE_ARRASTE) {
-    // Pequeno impulso para a esquerda antes de voltar, e abre a edição
+    // Pequeno impulso para a esquerda antes de voltar: edita a sua mensagem, responde as outras
+    const editar = el.dataset.editavel === '1';
     el.style.transform = 'translateX(-16px)';
     if (lapis) lapis.style.opacity = 0;
     setTimeout(() => {
       el.style.transform = '';
       el.classList.remove('msg-voltando');
-      iniciarEdicao(el.dataset.id);
-    }, 160);
-  } else if (!cancelado && dx >= LIMITE_ARRASTE) {
-    // Impulso para a direita e abre a resposta
-    el.style.transform = 'translateX(16px)';
-    setTimeout(() => {
-      el.style.transform = '';
-      el.classList.remove('msg-voltando');
-      iniciarResposta(el.dataset.id);
+      if (editar) iniciarEdicao(el.dataset.id);
+      else iniciarResposta(el.dataset.id);
     }, 160);
   } else {
     el.style.transform = '';
