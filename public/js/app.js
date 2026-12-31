@@ -622,21 +622,44 @@ function abrirModal(tipo) {
     <p class="modal-rotulo">Tipo de canal</p>
     <label class="modal-opcao">
       <input type="radio" name="tipo" value="texto" checked>
-      <span><b># Texto</b><small>Envie mensagens, imagens e emojis</small></span>
+      <span class="modal-opcao-icone">${svg('<path d="M4 9h16M4 15h16M10 3l-2 18M16 3l-2 18"/>')}</span>
+      <span class="modal-opcao-texto"><b>Texto</b><small>Envie mensagens, imagens, GIFs, emojis, opiniões e piadas</small></span>
     </label>
     <label class="modal-opcao">
       <input type="radio" name="tipo" value="voz">
-      <span><b>Voz</b><small>Converse com voz</small></span>
+      <span class="modal-opcao-icone">${svg(ICONE_VOZ)}</span>
+      <span class="modal-opcao-texto"><b>Voz</b><small>Passe tempo com a turma com voz, vídeo e compartilhamento de tela</small></span>
+    </label>
+    <label class="modal-opcao">
+      <input type="radio" name="tipo" value="forum">
+      <span class="modal-opcao-icone">${svg('<path d="M4 5h16v11H9l-5 4z"/>')}</span>
+      <span class="modal-opcao-texto"><b>Fórum</b><small>Crie um espaço para discussões organizadas</small></span>
     </label>
     <p class="modal-rotulo">Nome do canal</p>
-    <div class="modal-campo"><span>#</span><input type="text" placeholder="novo-canal" maxlength="32"></div>`
+    <div class="modal-campo"><span>#</span><input type="text" placeholder="novo-canal" maxlength="32" autocomplete="off"></div>
+    <div class="modal-linha-chave">
+      <div><b>Canal privado</b><small>Somente membros e cargos selecionados poderão visualizar esse canal.</small></div>
+      <button type="button" class="modal-switch" role="switch" aria-checked="false" aria-label="Canal privado"></button>
+    </div>`
     : `
     <p class="modal-rotulo">Nome da categoria</p>
-    <div class="modal-campo"><input type="text" placeholder="Nova categoria" maxlength="32"></div>`;
+    <div class="modal-campo"><input type="text" placeholder="Nova Categoria" maxlength="32" autocomplete="off"></div>
+    <div class="modal-linha-chave">
+      <div><b>Categoria privada</b><small>Ao tornar uma categoria privada, somente membros e cargos selecionados poderão visualizar essa categoria. Canais vinculados a esta categoria seguirão a configuração automaticamente.</small></div>
+      <button type="button" class="modal-switch" role="switch" aria-checked="false" aria-label="Categoria privada"></button>
+    </div>`;
   modal.querySelector('[data-criar]').textContent = ehCanal ? 'Criar canal' : 'Criar categoria';
+  // Não foca o campo: no celular isso abriria o teclado sem a pessoa pedir
   modal.hidden = false;
-  modal.querySelector('input[type="text"]').focus();
 }
+
+// Liga e desliga as chaves (privado) da janela
+modal.addEventListener('click', (e) => {
+  const chave = e.target.closest('.modal-switch');
+  if (!chave) return;
+  const ligado = chave.classList.toggle('ligado');
+  chave.setAttribute('aria-checked', String(ligado));
+});
 function fecharModal() {
   modal.hidden = true;
 }
