@@ -977,7 +977,7 @@ function criarMensagem({ uid, nome, foto, texto, imagem, criadoEm, editadoEm, re
     // Citação da mensagem respondida, com conector, avatar, nome e trecho
     const linha = document.createElement('div');
     linha.className = 'resposta';
-    linha.innerHTML = '<svg class="resposta-seta" viewBox="0 0 34 22" aria-hidden="true"><path d="M4 -10v15a6 6 0 0 0 6 6h22"/></svg>';
+    linha.innerHTML = '<svg class="resposta-seta" viewBox="0 0 34 22" aria-hidden="true"><path d="M4 34V17a6 6 0 0 1 6-6h24"/></svg>';
     const mini = document.createElement('img');
     mini.className = 'resposta-foto';
     mini.alt = '';
