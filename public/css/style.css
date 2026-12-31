@@ -525,7 +525,7 @@ textarea, input { caret-color: var(--destaque); }
 
 /* ===== Editar mensagem ===== */
 .msg { position: relative; }
-.msg[data-editavel] { touch-action: pan-y; }
+.msg { touch-action: pan-y; }
 .msg.msg-deslizando { transition: none; }
 .msg.msg-voltando { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
 .msg.em-edicao { background: var(--campo); }
