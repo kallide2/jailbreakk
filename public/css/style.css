@@ -716,3 +716,12 @@ textarea, input { caret-color: var(--destaque); }
   .cabecalho-servidor { display: flex; position: absolute; top: 12px; left: 12px; width: calc(25% - 24px); }
   .lista-canais { top: 60px !important; left: 12px !important; width: calc(25% - 24px) !important; }
 }
+
+/* Barra lateral (paisagem): largura igual à coluna da esquerda, sem passar da linha vertical */
+@media (orientation: landscape) {
+  :root { --lateral-w: calc((100vw - 2 * var(--moldura) - 2px) / 6); }
+  .cabecalho-servidor { left: 0; top: 0; width: var(--lateral-w); height: 44px; padding: 0 16px; justify-content: flex-start; gap: 8px; }
+  .lista-canais { top: 56px !important; left: 12px !important; width: calc(var(--lateral-w) - 24px) !important; }
+  .canal { padding-left: 4px; }
+  .hud-voz { left: 0; right: auto; width: var(--lateral-w); }
+}
