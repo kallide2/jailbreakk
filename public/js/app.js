@@ -43,6 +43,11 @@ function abrirChat() {
     fotosCache = snap.val() || {};
     atualizarFotosNaTela();
   }, (erro) => console.error('Não foi possível carregar as fotos:', erro.message));
+  pararOcultas?.();
+  pararOcultas = onValue(ref(banco, `ocultas/${auth.currentUser.uid}`), (snap) => {
+    ocultas = new Set(Object.keys(snap.val() || {}));
+    desenhar();
+  }, (erro) => console.error('Não foi possível carregar as ocultas:', erro.message));
   pararDeOuvir?.();
   pararDeOuvir = onValue(query(mensagens, limitToLast(50)), (snap) => {
     recebidas = [];
@@ -232,8 +237,9 @@ botaoEnviar.addEventListener('mousedown', (e) => e.preventDefault());
 const selecionadas = new Set();
 let timer = null, inicio = null, segurou = false, tipoPonteiro = '';
 let recebidas = [];
+// Mensagens que esta conta escondeu para si ("excluir para mim"), guardadas no banco
 let ocultas = new Set();
-try { ocultas = new Set(JSON.parse(localStorage.getItem('ocultas')) || []); } catch {}
+let pararOcultas = null;
 
 const elementos = new Map(); // reaproveita mensagens para o vídeo não reiniciar
 
@@ -289,6 +295,14 @@ function mostrarSelecao() {
   chatArea.querySelectorAll('.msg').forEach((el) => el.classList.toggle('sel', selecionadas.has(el.dataset.id)));
   $('topBar').classList.toggle('selecionando', selecionadas.size > 0);
   $('contador').textContent = selecionadas.size || '';
+  // Rótulo do botão de excluir conforme o que vai acontecer
+  const marcadas = [...chatArea.querySelectorAll('.msg.sel')];
+  const rotulo = !marcadas.length ? 'Excluir'
+    : marcadas.every((el) => el.dataset.minha) ? 'Excluir para todos'
+    : marcadas.every((el) => !el.dataset.minha) ? 'Excluir para mim'
+    : 'Excluir';
+  $('btnApagar').title = rotulo;
+  $('btnApagar').setAttribute('aria-label', rotulo);
 }
 function alternar(id) {
   if (!selecionadas.delete(id)) selecionadas.add(id);
@@ -464,11 +478,22 @@ $('btnApagar').addEventListener('click', async () => {
   if (!marcadas.length) return;
   const minhas = marcadas.filter((el) => el.dataset.minha).map((el) => el.dataset.id);
   const outras = marcadas.filter((el) => !el.dataset.minha).map((el) => el.dataset.id);
+  // Apagar as suas para todos não tem volta: confirma antes
+  if (minhas.length && !confirm('Excluir para todos? Essa ação não pode ser desfeita.')) return;
   try {
-    if (minhas.length) await apagarMensagens(auth.currentUser, minhas);
-    outras.forEach((id) => ocultas.add(id));
-    try { localStorage.setItem('ocultas', JSON.stringify([...ocultas])); } catch {}
+    // Suas mensagens: apagadas para todos. Confere se o servidor apagou todas.
+    if (minhas.length) {
+      const resposta = await apagarMensagens(auth.currentUser, minhas);
+      if (resposta.apagadas !== minhas.length) throw new Error('Algumas mensagens não puderam ser apagadas.');
+      recebidas = recebidas.filter((m) => !minhas.includes(m.id));
+    }
+    // Mensagens de outras pessoas: somem só para esta conta, e continuam para os outros
+    if (outras.length) {
+      await update(ref(banco, `ocultas/${auth.currentUser.uid}`), Object.fromEntries(outras.map((id) => [id, true])));
+      outras.forEach((id) => ocultas.add(id));
+    }
     selecionadas.clear();
+    mostrarSelecao();
     desenhar();
   } catch (erro) {
     alert('Não foi possível apagar: ' + erro.message);
