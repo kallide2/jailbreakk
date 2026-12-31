@@ -567,13 +567,9 @@ const menuServidor = document.createElement('div');
 menuServidor.className = 'menu-servidor';
 menuServidor.hidden = true;
 menuServidor.innerHTML = `
-  <button type="button" class="menu-item" data-item="canal">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-    <span>Criar canal</span>
-  </button>
   <button type="button" class="menu-item" data-item="categoria">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
-    <span>Criar categoria</span>
+    <span>CRIAR CATEGORIA</span>
   </button>`;
 document.body.append(menuServidor);
 
@@ -616,7 +612,7 @@ modal.innerHTML = `
   </div>`;
 document.body.append(modal);
 
-function abrirModal(tipo) {
+function abrirModal(tipo, categoriaInicial = '') {
   const ehCanal = tipo === 'canal';
   modal.querySelector('.modal-titulo').textContent = ehCanal ? 'Criar canal' : 'Criar categoria';
   modal.querySelector('.modal-corpo').innerHTML = ehCanal ? `
@@ -655,6 +651,8 @@ function abrirModal(tipo) {
   modal.querySelector('[data-criar]').textContent = ehCanal ? 'Criar canal' : 'Criar categoria';
   modal.dataset.tipo = tipo;
   modal.querySelector('.modal-erro').textContent = '';
+  const seletor = modal.querySelector('select[name="categoria"]');
+  if (seletor) seletor.value = categoriaInicial;
   // Não foca o campo: no celular isso abriria o teclado sem a pessoa pedir
   modal.hidden = false;
 }
@@ -735,12 +733,22 @@ const categoriasRecolhidas = new Set();
 
 const CANAIS_SOLTOS = [];   // canais de texto sem categoria: [{ nome }]
 
+let canalTextoAtual = null;   // nome do canal de texto aberto
+
 function canalTextoHtml(c) {
+  const ativo = c.nome === canalTextoAtual ? ' ativo' : '';
   return `
-    <button type="button" class="canal-texto">
+    <button type="button" class="canal-texto${ativo}" data-canal="${esc(c.nome)}">
       <span class="canal-hash">#</span>
       <span class="canal-nome">${esc(c.nome)}</span>
     </button>`;
+}
+
+// Abre um canal de texto: marca o canal e muda o texto do campo para ele
+function abrirCanalTexto(nome) {
+  canalTextoAtual = nome;
+  messageInput.placeholder = `Conversar em #${nome}`;
+  renderizarCanais();
 }
 
 function htmlCategorias() {
@@ -749,21 +757,38 @@ function htmlCategorias() {
     const recolhida = categoriasRecolhidas.has(cat.nome);
     return `
       <div class="categoria${recolhida ? ' recolhida' : ''}">
-        <button type="button" class="categoria-titulo" aria-expanded="${!recolhida}">
-          <span>${esc(cat.nome)}</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+        <div class="categoria-linha">
+          <button type="button" class="categoria-titulo" aria-expanded="${!recolhida}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            <span>${esc(cat.nome)}</span>
+          </button>
+          <button type="button" class="categoria-mais" data-categoria="${esc(cat.nome)}" aria-label="Criar canal de texto nesta categoria">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
         <div class="categoria-canais">${cat.canais.map(canalTextoHtml).join('')}</div>
       </div>`;
   }).join('');
   return soltos + categorias;
 }
 
+// Abre um canal de texto ao clicar nele
+listaCanais.addEventListener('click', (e) => {
+  const canal = e.target.closest('.canal-texto');
+  if (canal) abrirCanalTexto(canal.dataset.canal);
+});
+
+// O "+" da categoria abre a janela de criar canal já com essa categoria escolhida
+listaCanais.addEventListener('click', (e) => {
+  const mais = e.target.closest('.categoria-mais');
+  if (mais) abrirModal('canal', mais.dataset.categoria);
+});
+
 // Abre e fecha uma categoria ao clicar no nome dela
 listaCanais.addEventListener('click', (e) => {
   const titulo = e.target.closest('.categoria-titulo');
   if (!titulo) return;
-  const categoria = titulo.parentElement;
+  const categoria = titulo.closest('.categoria');
   const nome = titulo.querySelector('span').textContent;
   const recolhida = categoria.classList.toggle('recolhida');
   if (recolhida) categoriasRecolhidas.add(nome);
