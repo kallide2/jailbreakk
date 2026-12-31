@@ -555,7 +555,12 @@ document.body.append(audiosBox);
 
 const listaCanais = document.createElement('div');
 listaCanais.className = 'lista-canais';
-sidePanel.append(listaCanais);
+// Cabeçalho do servidor, com linha separando os canais
+const cabecalhoServidor = document.createElement('button');
+cabecalhoServidor.type = 'button';
+cabecalhoServidor.className = 'cabecalho-servidor';
+cabecalhoServidor.innerHTML = '<span>CONCORD</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+sidePanel.append(cabecalhoServidor, listaCanais);
 
 const svg = (corpo) => `<svg viewBox="0 0 24 24">${corpo}</svg>`;
 const ICONE_VOZ = '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>';
@@ -754,10 +759,6 @@ cartaoPerfil.innerHTML = `
       <div class="cp-nome"></div>
       <div class="cp-usuario"></div>
     </div>
-    <button type="button" class="cp-editar">
-      <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-      Editar perfil
-    </button>
   </div>`;
 // Fica fora dos painéis com rolagem e é posicionado perto de quem foi clicado
 document.body.append(cartaoPerfil);
@@ -769,8 +770,6 @@ function preencherCartao(uid, nome) {
   cartaoPerfil.querySelector('.cp-avatar img').src = fotoDe(uid, null);
   cartaoPerfil.querySelector('.cp-nome').textContent = nome;
   cartaoPerfil.querySelector('.cp-usuario').textContent = `@${nome}`;
-  // "Editar perfil" aparece só no próprio cartão
-  cartaoPerfil.querySelector('.cp-editar').hidden = uid !== eu();
 }
 
 function fecharCartao() {
