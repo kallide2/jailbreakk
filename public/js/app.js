@@ -526,7 +526,6 @@ function finalizarDeslize() {
 chatOverlay.addEventListener('click', () => definirAberto(false));
 
 /* ================= CANAIS DE VOZ (deitado) ================= */
-const CANAIS_VOZ = [];  // canais de voz removidos da lista
 const RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -668,8 +667,11 @@ function criarItem() {
   }
   if (ehCanal) {
     const tipo = modal.querySelector('input[name="tipo"]:checked')?.value === 'voz' ? 'voz' : 'texto';
-    // Nome de canal: minúsculas, espaços viram "-", sem símbolos
-    const nomeCanal = nome.toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '');
+    // Nome de canal: minúsculas, espaços viram "-", sem símbolos.
+    // Canal de voz usa só letras e números sem acento (vira chave no banco)
+    const nomeCanal = tipo === 'voz'
+      ? nome.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '')
+      : nome.toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '');
     if (!nomeCanal) {
       erro.textContent = 'Use letras ou números no nome do canal.';
       return;
@@ -718,14 +720,41 @@ let canalTextoAtual = null;   // nome do canal de texto aberto
 
 function canalTextoHtml(c) {
   const ativo = c.nome === canalTextoAtual ? ' ativo' : '';
-  const icone = c.tipo === 'voz'
-    ? `<span class="canal-icone">${svg(ICONE_VOZ)}</span>`
-    : '<span class="canal-hash">#</span>';
   return `
-    <button type="button" class="canal-texto${ativo}" data-canal="${esc(c.nome)}" data-tipo="${c.tipo === 'voz' ? 'voz' : 'texto'}">
-      ${icone}
+    <button type="button" class="canal-texto${ativo}" data-canal="${esc(c.nome)}">
+      <span class="canal-hash">#</span>
       <span class="canal-nome">${esc(c.nome)}</span>
     </button>`;
+}
+
+// Canal de voz: clicar entra na call; mostra quem está dentro e o tempo da call
+function canalVozHtml(c) {
+  const n = c.nome;
+  const usuarios = presenca[n] || {};
+  const entradas = Object.values(usuarios);
+  const inicioCall = entradas.length
+    ? Math.min(...entradas.map((u) => (typeof u.entradaEm === 'number' ? u.entradaEm : Date.now())))
+    : null;
+  const participantes = Object.entries(usuarios).map(([uid, u]) => `
+    <div class="participante">
+      <div class="avatar-voz${u.falando ? ' falando' : ''}">
+        <img src="${esc(fotoDe(uid, u.foto))}" alt="" referrerpolicy="no-referrer">
+      </div>
+      <span class="nome-voz">${esc(u.nome)}</span>
+    </div>`).join('');
+  return `
+    <div class="canal-bloco">
+      <div class="canal${canalAtual === n ? ' ativo' : ''}" data-canal="${esc(n)}">
+        <span class="icones">${svg(ICONE_VOZ)}</span>
+        <span class="nome">${esc(n)}</span>
+        ${inicioCall ? `<span class="tempo" data-inicio="${inicioCall}">${formatarTempo(Date.now() - inicioCall)}</span>` : ''}
+      </div>
+      ${participantes ? `<div class="participantes">${participantes}</div>` : ''}
+    </div>`;
+}
+
+function canalHtml(c) {
+  return c.tipo === 'voz' ? canalVozHtml(c) : canalTextoHtml(c);
 }
 
 // Abre um canal de texto: marca o canal e muda o texto do campo para ele
@@ -737,7 +766,7 @@ function abrirCanalTexto(nome) {
 }
 
 function htmlCategorias() {
-  const soltos = CANAIS_SOLTOS.map(canalTextoHtml).join('');
+  const soltos = CANAIS_SOLTOS.map(canalHtml).join('');
   const categorias = CATEGORIAS.map((cat) => {
     const recolhida = categoriasRecolhidas.has(cat.nome);
     return `
@@ -751,7 +780,7 @@ function htmlCategorias() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
         </div>
-        <div class="categoria-canais">${cat.canais.map(canalTextoHtml).join('')}</div>
+        <div class="categoria-canais">${cat.canais.map(canalHtml).join('')}</div>
       </div>`;
   }).join('');
   return soltos + categorias;
@@ -782,36 +811,14 @@ listaCanais.addEventListener('click', (e) => {
 });
 
 function renderizarCanais() {
-  listaCanais.innerHTML = htmlCategorias() + CANAIS_VOZ.map((n) => {
-    const usuarios = presenca[n] || {};
-    const entradas = Object.values(usuarios);
-    const inicioCall = entradas.length
-      ? Math.min(...entradas.map((u) => (typeof u.entradaEm === 'number' ? u.entradaEm : Date.now())))
-      : null;
-    const participantes = Object.entries(usuarios).map(([uid, u]) => `
-      <div class="participante">
-        <div class="avatar-voz${u.falando ? ' falando' : ''}">
-          <img src="${esc(fotoDe(uid, u.foto))}" alt="" referrerpolicy="no-referrer">
-        </div>
-        <span class="nome-voz">${esc(u.nome)}</span>
-      </div>`).join('');
-    return `
-      <div class="canal-bloco">
-        <div class="canal${canalAtual === n ? ' ativo' : ''}" data-canal="${n}">
-          <span class="icones">${svg(ICONE_VOZ)}</span>
-          <span class="nome">${n} · BATE PAPO</span>
-          ${inicioCall ? `<span class="tempo" data-inicio="${inicioCall}">${formatarTempo(Date.now() - inicioCall)}</span>` : ''}
-        </div>
-        ${participantes ? `<div class="participantes">${participantes}</div>` : ''}
-      </div>`;
-  }).join('');
+  listaCanais.innerHTML = htmlCategorias();
 }
 
 listaCanais.addEventListener('click', (e) => {
   // Toque do usuário: destrava a reprodução de áudio dos outros participantes
   audios.forEach((a) => a.play().catch(() => {}));
   const canal = e.target.closest('.canal');
-  if (canal) { entrarOuSair(Number(canal.dataset.canal)); return; }
+  if (canal) { entrarOuSair(canal.dataset.canal); return; }
 });
 
 function iniciarVoz() {
