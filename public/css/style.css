@@ -785,3 +785,9 @@ textarea, input { caret-color: var(--destaque); }
 .canal-texto:hover { background: #1b1d24; color: #e4e6ec; }
 .canal-hash { width: 14px; flex-shrink: 0; text-align: center; font-size: 14px; color: #6d7280; }
 .canal-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Mensagem de erro e seleção de categoria na janela de criar */
+.modal-erro { min-height: 18px; margin-top: 10px; font-size: 12px; color: #f23f43; }
+.modal-erro:empty { display: none; }
+.modal-campo select { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: #eceef4; font: inherit; font-size: 14px; outline: none; }
+.modal-campo select option { background: #111217; color: #eceef4; }
