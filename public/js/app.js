@@ -723,10 +723,10 @@ const CORTE = '<path class="corte" d="M3 3l18 18"/>';
 const hud = document.createElement('div');
 hud.className = 'hud-voz';
 hud.innerHTML = `
-  <div class="hud-usuario">
+  <button type="button" class="hud-usuario" aria-label="Ver perfil">
     <img class="hud-foto" alt="" referrerpolicy="no-referrer">
     <span class="hud-nome"></span>
-  </div>
+  </button>
   <div class="hud-botoes">
     <button type="button" class="hud-btn" data-acao="mudo" aria-label="Desligar microfone" aria-pressed="false">
       <svg viewBox="0 0 24 24">${ICONE_MIC}${CORTE}</svg>
@@ -736,6 +736,27 @@ hud.innerHTML = `
     </button>
   </div>`;
 sidePanel.append(hud);
+
+// Cartão de perfil: abre ao clicar no próprio nome, no painel de baixo
+const cartaoPerfil = document.createElement('div');
+cartaoPerfil.className = 'cartao-perfil';
+cartaoPerfil.hidden = true;
+cartaoPerfil.innerHTML = `
+  <div class="cp-banner"></div>
+  <div class="cp-corpo">
+    <div class="cp-avatar"><img alt="" referrerpolicy="no-referrer"></div>
+    <div class="cp-info">
+      <div class="cp-nome"></div>
+      <div class="cp-usuario"></div>
+    </div>
+  </div>`;
+sidePanel.append(cartaoPerfil);
+hud.querySelector('.hud-usuario').addEventListener('click', () => { cartaoPerfil.hidden = !cartaoPerfil.hidden; });
+document.addEventListener('pointerdown', (e) => {
+  if (!cartaoPerfil.hidden && !cartaoPerfil.contains(e.target) && !hud.querySelector('.hud-usuario').contains(e.target)) {
+    cartaoPerfil.hidden = true;
+  }
+});
 hud.querySelector('[data-acao="mudo"]').addEventListener('click', () => { mutado = !mutado; aplicarAudio(); atualizarHud(); sincronizarMudo(); });
 hud.querySelector('[data-acao="surdo"]').addEventListener('click', () => { surdo = !surdo; aplicarAudio(); atualizarHud(); });
 
@@ -752,8 +773,13 @@ function sincronizarMudo() {
 }
 function atualizarHud() {
   const uid = eu();
-  hud.querySelector('.hud-foto').src = fotoDe(uid, null);
-  hud.querySelector('.hud-nome').textContent = perfil?.nome || '';
+  const foto = fotoDe(uid, null);
+  const nome = perfil?.nome || '';
+  hud.querySelector('.hud-foto').src = foto;
+  hud.querySelector('.hud-nome').textContent = nome;
+  cartaoPerfil.querySelector('.cp-avatar img').src = foto;
+  cartaoPerfil.querySelector('.cp-nome').textContent = nome;
+  cartaoPerfil.querySelector('.cp-usuario').textContent = `@${nome}`;
   for (const [acao, ligado] of [['mudo', mutado], ['surdo', surdo]]) {
     const botao = hud.querySelector(`[data-acao="${acao}"]`);
     botao.classList.toggle('ativo', ligado);
