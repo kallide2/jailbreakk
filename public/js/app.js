@@ -255,7 +255,8 @@ function criarSeparadorDia(ms) {
 function desenhar() {
   let anterior = null;
   const itens = [];
-  recebidas.filter((m) => !ocultas.has(m.id)).forEach((dados) => {
+  // Cada canal de texto mostra só as próprias mensagens (sem canal = chat principal)
+  recebidas.filter((m) => !ocultas.has(m.id) && (m.canal || null) === (canalTextoAtual || null)).forEach((dados) => {
     if (typeof dados.criadoEm === 'number'
       && (!anterior || typeof anterior.criadoEm !== 'number' || diaDe(anterior.criadoEm) !== diaDe(dados.criadoEm))) {
       itens.push(criarSeparadorDia(dados.criadoEm));
@@ -627,32 +628,16 @@ function abrirModal(tipo, categoriaInicial = '') {
       <span class="modal-opcao-icone">${svg(ICONE_VOZ)}</span>
       <span class="modal-opcao-texto"><b>Voz</b><small>Passe tempo com a turma com voz, vídeo e compartilhamento de tela</small></span>
     </label>
-    <label class="modal-opcao">
-      <input type="radio" name="tipo" value="forum">
-      <span class="modal-opcao-icone">${svg('<path d="M4 5h16v11H9l-5 4z"/>')}</span>
-      <span class="modal-opcao-texto"><b>Fórum</b><small>Crie um espaço para discussões organizadas</small></span>
-    </label>
     <p class="modal-rotulo">Nome do canal</p>
-    <div class="modal-campo"><span>#</span><input type="text" placeholder="novo-canal" maxlength="32" autocomplete="off"></div>
-    ${CATEGORIAS.length ? `
-    <p class="modal-rotulo">Categoria</p>
-    <div class="modal-campo"><select name="categoria"><option value="">Sem categoria</option>${CATEGORIAS.map((c) => `<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join('')}</select></div>` : ''}
-    <div class="modal-linha-chave">
-      <div><b>Canal privado</b><small>Somente membros e cargos selecionados poderão visualizar esse canal.</small></div>
-      <button type="button" class="modal-switch" role="switch" aria-checked="false" aria-label="Canal privado"></button>
-    </div>`
+    <div class="modal-campo"><span>#</span><input type="text" placeholder="novo-canal" maxlength="32" autocomplete="off"></div>`
     : `
     <p class="modal-rotulo">Nome da categoria</p>
-    <div class="modal-campo"><input type="text" placeholder="Nova Categoria" maxlength="32" autocomplete="off"></div>
-    <div class="modal-linha-chave">
-      <div><b>Categoria privada</b><small>Ao tornar uma categoria privada, somente membros e cargos selecionados poderão visualizar essa categoria. Canais vinculados a esta categoria seguirão a configuração automaticamente.</small></div>
-      <button type="button" class="modal-switch" role="switch" aria-checked="false" aria-label="Categoria privada"></button>
-    </div>`;
+    <div class="modal-campo"><input type="text" placeholder="Nova Categoria" maxlength="32" autocomplete="off"></div>`;
   modal.querySelector('[data-criar]').textContent = ehCanal ? 'Criar canal' : 'Criar categoria';
   modal.dataset.tipo = tipo;
   modal.querySelector('.modal-erro').textContent = '';
-  const seletor = modal.querySelector('select[name="categoria"]');
-  if (seletor) seletor.value = categoriaInicial;
+  // Categoria onde o canal será criado (vem do "+" da categoria)
+  modal.dataset.categoria = categoriaInicial;
   // Não foca o campo: no celular isso abriria o teclado sem a pessoa pedir
   modal.hidden = false;
 }
@@ -682,20 +667,16 @@ function criarItem() {
     return;
   }
   if (ehCanal) {
-    const tipo = modal.querySelector('input[name="tipo"]:checked')?.value;
-    if (tipo !== 'texto') {
-      erro.textContent = 'Por enquanto só é possível criar canais de texto.';
-      return;
-    }
+    const tipo = modal.querySelector('input[name="tipo"]:checked')?.value === 'voz' ? 'voz' : 'texto';
     // Nome de canal: minúsculas, espaços viram "-", sem símbolos
     const nomeCanal = nome.toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '');
     if (!nomeCanal) {
       erro.textContent = 'Use letras ou números no nome do canal.';
       return;
     }
-    const alvo = modal.querySelector('select[name="categoria"]')?.value;
+    const alvo = modal.dataset.categoria;
     const categoria = alvo ? CATEGORIAS.find((c) => c.nome === alvo) : null;
-    (categoria ? categoria.canais : CANAIS_SOLTOS).push({ nome: nomeCanal });
+    (categoria ? categoria.canais : CANAIS_SOLTOS).push({ nome: nomeCanal, tipo });
   } else {
     if (CATEGORIAS.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) {
       erro.textContent = 'Já existe uma categoria com esse nome.';
@@ -737,9 +718,12 @@ let canalTextoAtual = null;   // nome do canal de texto aberto
 
 function canalTextoHtml(c) {
   const ativo = c.nome === canalTextoAtual ? ' ativo' : '';
+  const icone = c.tipo === 'voz'
+    ? `<span class="canal-icone">${svg(ICONE_VOZ)}</span>`
+    : '<span class="canal-hash">#</span>';
   return `
-    <button type="button" class="canal-texto${ativo}" data-canal="${esc(c.nome)}">
-      <span class="canal-hash">#</span>
+    <button type="button" class="canal-texto${ativo}" data-canal="${esc(c.nome)}" data-tipo="${c.tipo === 'voz' ? 'voz' : 'texto'}">
+      ${icone}
       <span class="canal-nome">${esc(c.nome)}</span>
     </button>`;
 }
@@ -749,6 +733,7 @@ function abrirCanalTexto(nome) {
   canalTextoAtual = nome;
   messageInput.placeholder = `Conversar em #${nome}`;
   renderizarCanais();
+  desenhar();
 }
 
 function htmlCategorias() {
@@ -1380,7 +1365,10 @@ chatForm.addEventListener('submit', async (e) => {
   ajustarCampo();
   messageInput.focus();
   try {
-    await enviarMensagem(user, respostaA ? { texto, respostaA } : { texto });
+    const corpo = { texto };
+    if (respostaA) corpo.respostaA = respostaA;
+    if (canalTextoAtual) corpo.canal = canalTextoAtual;
+    await enviarMensagem(user, corpo);
   } catch (erro) {
     console.error(erro);
     // Se a pessoa já digitou outra coisa, o texto que falhou volta antes dela, sem apagar nada
