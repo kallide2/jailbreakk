@@ -50,6 +50,7 @@ function abrirChat() {
     desenhar();
   }, (erro) => alert('Erro no chat: ' + erro.message));
   iniciarVoz();
+  atualizarHud();
 }
 
 // ===== Login e cadastro próprios =====
@@ -70,6 +71,7 @@ function atualizarFotosNaTela() {
     if (img.src !== nova) img.src = nova;
   });
   renderizarCanais();
+  atualizarHud();
 }
 
 function mostrarMsg(texto) { authMsg.textContent = texto; authMsg.hidden = !texto; }
@@ -542,6 +544,8 @@ let filaVoz = Promise.resolve();
 const pcs = new Map();
 const filaIce = new Map();
 const audios = new Map();
+let mutado = false;   // microfone desligado pela pessoa
+let surdo = false;    // som dos outros desligado pela pessoa
 const eu = () => auth.currentUser?.uid;
 
 const audiosBox = document.createElement('div');
@@ -669,10 +673,11 @@ async function trocarCanal(n, micPendente) {
     if (sinal && sinal.canal === canalAtual) receberSinal(sinal);
   }));
 
+  aplicarAudio();
   await set(minha, {
     nome: perfil.nome,
     entradaEm: serverTimestamp(),
-    mudo: false,
+    mudo: mutado,
     falando: false
   });
   iniciarMedidor(n, uid);
@@ -708,6 +713,52 @@ async function sairDoCanal() {
   }
   fecharAvisoVoz();
   renderizarCanais();
+}
+
+// ===== Painel do usuário na voz: microfone e som =====
+const ICONE_MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+const ICONE_FONE = '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.2"/><rect x="17" y="14" width="4" height="6" rx="1.2"/>';
+const CORTE = '<path class="corte" d="M3 3l18 18"/>';
+
+const hud = document.createElement('div');
+hud.className = 'hud-voz';
+hud.innerHTML = `
+  <div class="hud-usuario">
+    <img class="hud-foto" alt="" referrerpolicy="no-referrer">
+    <span class="hud-nome"></span>
+  </div>
+  <div class="hud-botoes">
+    <button type="button" class="hud-btn" data-acao="mudo" aria-label="Desligar microfone" aria-pressed="false">
+      <svg viewBox="0 0 24 24">${ICONE_MIC}${CORTE}</svg>
+    </button>
+    <button type="button" class="hud-btn" data-acao="surdo" aria-label="Desligar som" aria-pressed="false">
+      <svg viewBox="0 0 24 24">${ICONE_FONE}${CORTE}</svg>
+    </button>
+  </div>`;
+sidePanel.append(hud);
+hud.querySelector('[data-acao="mudo"]').addEventListener('click', () => { mutado = !mutado; aplicarAudio(); atualizarHud(); sincronizarMudo(); });
+hud.querySelector('[data-acao="surdo"]').addEventListener('click', () => { surdo = !surdo; aplicarAudio(); atualizarHud(); });
+
+// Aplica o estado ao microfone e ao som dos outros participantes
+function aplicarAudio() {
+  streamLocal?.getAudioTracks().forEach((t) => { t.enabled = !mutado && !surdo; });
+  audios.forEach((a) => { a.muted = surdo; });
+}
+// Avisa os outros participantes que o microfone foi desligado
+function sincronizarMudo() {
+  const uid = eu();
+  if (!canalAtual || !uid) return;
+  set(ref(banco, `voz/${canalAtual}/${uid}/mudo`), mutado).catch(console.error);
+}
+function atualizarHud() {
+  const uid = eu();
+  hud.querySelector('.hud-foto').src = fotoDe(uid, null);
+  hud.querySelector('.hud-nome').textContent = perfil?.nome || '';
+  for (const [acao, ligado] of [['mudo', mutado], ['surdo', surdo]]) {
+    const botao = hud.querySelector(`[data-acao="${acao}"]`);
+    botao.classList.toggle('ativo', ligado);
+    botao.setAttribute('aria-pressed', String(ligado));
+  }
 }
 
 // ===== Aviso de voz (notificação do próprio app) =====
@@ -836,6 +887,7 @@ function tocarAudio(outro, stream) {
   let audio = audios.get(outro);
   if (!audio) {
     audio = new Audio();
+    audio.muted = surdo;
     audio.autoplay = true;
     audio.playsInline = true;
     audiosBox.append(audio);
