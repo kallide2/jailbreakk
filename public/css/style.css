@@ -601,6 +601,16 @@ textarea, input { caret-color: var(--destaque); }
 .autor { height: 20px; margin-top: 7px !important; margin-bottom: 4px !important; line-height: 20px !important; }
 .msg.inicio .conteudo { padding-top: 0; }
 
+/* Respostas: citação acima da mensagem */
+.msg.com-resposta { flex-wrap: wrap; }
+.resposta { order: -1; flex: 0 0 100%; display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 12px; margin-bottom: 2px; font-size: 13px; line-height: 18px; color: #858a9b; cursor: pointer; }
+.resposta-seta { width: 34px; height: 22px; flex-shrink: 0; fill: none; stroke: #4a4e5a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.resposta-foto { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; object-fit: cover; background: #232329; }
+.resposta-nome { flex-shrink: 0; color: #969ddb; font-weight: 600; }
+.resposta-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resposta:hover .resposta-texto { color: #b5b5bd; }
+.msg.destacado { background: var(--campo) !important; }
+
 
 /* Barra de edição e campo dentro de uma única moldura: as bordas são desenhadas uma vez só */
 .caixa-entrada { min-width: 0; }
