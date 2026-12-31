@@ -631,6 +631,10 @@ textarea, input { caret-color: var(--destaque); }
 .cp-avatar { position: absolute; top: -34px; left: 14px; width: 68px; height: 68px; box-sizing: border-box; border: 5px solid #111217; border-radius: 50%; overflow: hidden; background: #232329; }
 .cp-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cp-info { padding-top: 42px; }
+.cp-recado { position: absolute; top: -16px; left: 92px; right: 14px; height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 12px 0 5px; border: 1px solid var(--linha); border-radius: 16px; background: #1b1d25; color: #b5b8c4; font-size: 12px; font-style: italic; }
+.cp-recado > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-mais { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #2a2e38; display: flex; align-items: center; justify-content: center; }
+.cp-mais svg { width: 12px; height: 12px; fill: none; stroke: #e4e6ec; stroke-width: 2.2; stroke-linecap: round; }
 .cp-nome { font-size: 16px; font-weight: 700; color: #eceef4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-usuario { margin-top: 2px; font-size: 13px; color: #858a9b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud-foto { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #232329; }
