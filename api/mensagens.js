@@ -16,7 +16,7 @@ async function dentroDoLimite(uid) {
   return committed;
 }
 
-async function enviar(user, { texto, imagem } = {}, res) {
+async function enviar(user, { texto, imagem, respostaA } = {}, res) {
   const dados = {};
   if (typeof texto === 'string' && texto.trim() && texto.trim().length <= MAX_TEXTO) {
     dados.texto = texto.trim();
@@ -26,11 +26,26 @@ async function enviar(user, { texto, imagem } = {}, res) {
   } else {
     return res.status(400).json({ erro: 'Mensagem inválida.' });
   }
+  // Resposta: guarda um resumo da mensagem original, para continuar visível mesmo se ela for apagada
+  let resposta = null;
+  if (respostaA !== undefined && respostaA !== null) {
+    if (typeof respostaA !== 'string' || !/^[\w-]{1,40}$/.test(respostaA)) {
+      return res.status(400).json({ erro: 'Resposta inválida.' });
+    }
+    const original = (await db.ref(`mensagens/${respostaA}`).get()).val();
+    if (!original) return res.status(400).json({ erro: 'A mensagem original não existe mais.' });
+    resposta = {
+      id: respostaA,
+      uid: original.uid,
+      nome: original.nome,
+      texto: typeof original.texto === 'string' ? original.texto.slice(0, 120) : 'Foto'
+    };
+  }
   if (!(await dentroDoLimite(user.uid))) {
     return res.status(429).json({ erro: 'Muitas mensagens. Aguarde alguns segundos.' });
   }
   const nova = await db.ref('mensagens').push({
-    ...dados, uid: user.uid, nome: user.nome, criadoEm: ServerValue.TIMESTAMP
+    ...dados, ...(resposta && { resposta }), uid: user.uid, nome: user.nome, criadoEm: ServerValue.TIMESTAMP
   });
   return res.status(201).json({ id: nova.key });
 }
