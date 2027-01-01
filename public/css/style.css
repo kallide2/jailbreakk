@@ -803,3 +803,31 @@ textarea, input { caret-color: var(--destaque); }
 .categoria-mais { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #9ea3b0; cursor: pointer; }
 .categoria-mais:hover { background: #2a2e38; color: #eceef4; }
 .categoria-mais svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* Canal de voz dentro da categoria: ícone de som antes do nome */
+.canal-icone { width: 14px; height: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #6d7280; }
+.canal-icone svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Lista de canais: sem seleção de texto ao clicar, rolagem para muitas categorias */
+.lista-canais {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lista-canais::-webkit-scrollbar { display: none; }
+.lista-canais .canal, .lista-canais .canal-texto, .lista-canais .categoria-titulo { -webkit-user-select: none; user-select: none; }
+.lista-canais .canal-bloco { flex-shrink: 0; }
+.lista-canais .canal-texto { font-size: 13px; }
+
+/* Participantes em call alinhados com a primeira letra do nome do canal de voz.
+   Recuo = padding da linha (4px) + ícone (13px) + espaço (6px) = 23px */
+.canal-bloco .canal { padding-left: 4px !important; gap: 6px !important; }
+.canal-bloco .canal .icones { display: inline-flex; width: 13px; flex-shrink: 0; }
+.canal-bloco .canal .icones svg { width: 13px !important; height: 13px !important; }
+.canal-bloco .participantes { padding-left: 23px !important; gap: 4px !important; }
+.canal-bloco .participante { padding: 2px 0 !important; gap: 6px !important; }
+.canal-bloco .participante .avatar-voz { width: 18px !important; height: 18px !important; flex-shrink: 0; }
