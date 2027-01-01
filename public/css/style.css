@@ -831,3 +831,23 @@ textarea, input { caret-color: var(--destaque); }
 .canal-bloco .participantes { padding-left: 23px !important; gap: 4px !important; }
 .canal-bloco .participante { padding: 2px 0 !important; gap: 6px !important; }
 .canal-bloco .participante .avatar-voz { width: 18px !important; height: 18px !important; flex-shrink: 0; }
+
+/* ===== Palco da call (substitui as mensagens enquanto estiver em call) ===== */
+.palco { flex: 1; min-height: 0; flex-direction: column; gap: 12px; padding: 12px; box-sizing: border-box; overflow: auto; }
+.palco-tela { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 64%; flex-shrink: 0; background: #000; border-radius: 10px; overflow: hidden; }
+.palco-tela video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.palco-etiqueta { position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; }
+.palco-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; }
+.palco.com-tela .palco-grade { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.quadro { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 2px solid transparent; box-sizing: border-box; overflow: hidden; transition: border-color .15s ease; }
+.quadro.falando { border-color: #3ba55d; }
+.quadro-avatar { width: min(36%, 96px); aspect-ratio: 1 / 1; border-radius: 50%; overflow: hidden; }
+.quadro-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.quadro-nome { position: absolute; left: 8px; bottom: 6px; max-width: calc(100% - 16px); padding: 2px 6px; border-radius: 5px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quadro-mudo { position: absolute; right: 6px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; color: #ed4245; }
+.quadro-mudo svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.quadro-mudo .corte { opacity: 1; }
+
+/* Botão de compartilhar tela no painel de baixo */
+.hud-btn[data-acao="tela"].ativo { color: #3ba55d; }
+.hud-btn[data-acao="tela"] .corte { display: none; }
