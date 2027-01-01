@@ -948,7 +948,7 @@ async function trocarCanal(n, micPendente) {
 // Sai do canal atual (presença, conexões e análise), mantendo o microfone
 async function sairDoCanal() {
   // Ao sair da call, para a transmissão de tela
-  if (telaLocal) { telaLocal.getTracks().forEach((t) => t.stop()); telaLocal = null; }
+  if (telaLocal) { telaLocal.getTracks().forEach((t) => t.stop()); telaLocal = null; modoVideo = null; }
   const n = canalAtual;
   if (!n) return;
   const uid = eu();
@@ -969,7 +969,10 @@ async function sairDoCanal() {
 }
 
 // ===== Palco da call: quadros dos participantes e tela compartilhada =====
-let telaLocal = null;                // tela que eu estou transmitindo
+// Captura de tela só existe em navegadores de computador; no celular o botão compartilha a câmera
+const TELA_SUPORTADA = !!navigator.mediaDevices?.getDisplayMedia;
+let telaLocal = null;                // vídeo que eu estou transmitindo (tela ou câmera)
+let modoVideo = null;                // 'tela' | 'camera'
 const videosRemotos = new Map();     // uid -> stream de vídeo (tela de quem transmite)
 const coresFotos = new Map();        // uid -> { src, cor }: cor média da foto, escurecida
 
@@ -1017,7 +1020,7 @@ function renderizarPalco() {
   if (!canalAtual) return;
   const participantes = Object.entries(presenca[canalAtual] || {});
   const meu = eu();
-  const [uidTela, dadosTela] = participantes.find(([, u]) => u.tela) || [];
+  const [uidTela, dadosTela] = participantes.find(([, u]) => u.video) || [];
   palcoGrade.innerHTML = participantes.map(([uid, u]) => {
     const foto = fotoDe(uid, u.foto);
     return `
@@ -1031,8 +1034,9 @@ function renderizarPalco() {
     const stream = uidTela === meu ? telaLocal : videosRemotos.get(uidTela);
     if (palcoVideo.srcObject !== (stream || null)) palcoVideo.srcObject = stream || null;
     palcoTela.style.display = '';
+    const modo = uidTela === meu ? modoVideo : dadosTela.video;
     palcoTela.querySelector('.palco-etiqueta').textContent =
-      `${uidTela === meu ? 'Você' : dadosTela.nome} está transmitindo a tela`;
+      `${uidTela === meu ? 'Você' : dadosTela.nome} está transmitindo ${modo === 'camera' ? 'a câmera' : 'a tela'}`;
     palco.classList.add('com-tela');
   } else {
     palcoVideo.srcObject = null;
@@ -1063,23 +1067,29 @@ async function renegociar(outro) {
 }
 
 async function alternarTela() {
-  if (!canalAtual) { alert('Entre em uma call para compartilhar a tela.'); return; }
+  if (!canalAtual) { alert('Entre em uma call para compartilhar a tela ou a câmera.'); return; }
   if (telaLocal) { await pararTela(); return; }
-  if (!navigator.mediaDevices?.getDisplayMedia) { alert('Seu navegador não permite compartilhar a tela.'); return; }
-  let stream;
+  let stream, modo;
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    if (TELA_SUPORTADA) {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      modo = 'tela';
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      modo = 'camera';
+    }
   } catch {
-    return; // a pessoa cancelou a escolha da tela
+    return; // a pessoa cancelou ou não deu permissão
   }
   telaLocal = stream;
+  modoVideo = modo;
   const faixa = stream.getVideoTracks()[0];
   faixa.onended = () => pararTela();   // parou pelo próprio navegador
   for (const [outro, pc] of pcs) {
     pc.addTrack(faixa, stream);
     await renegociar(outro);
   }
-  update(ref(banco, `voz/${canalAtual}/${eu()}`), { tela: true }).catch(() => {});
+  update(ref(banco, `voz/${canalAtual}/${eu()}`), { video: modo }).catch(() => {});
   atualizarHud();
   renderizarPalco();
 }
@@ -1088,6 +1098,7 @@ async function pararTela() {
   const stream = telaLocal;
   if (!stream) return;
   telaLocal = null;
+  modoVideo = null;
   const faixas = stream.getTracks();
   faixas.forEach((t) => t.stop());
   for (const [outro, pc] of pcs) {
@@ -1096,7 +1107,7 @@ async function pararTela() {
     envios.forEach((s) => pc.removeTrack(s));
     await renegociar(outro);
   }
-  if (canalAtual) update(ref(banco, `voz/${canalAtual}/${eu()}`), { tela: false }).catch(() => {});
+  if (canalAtual) update(ref(banco, `voz/${canalAtual}/${eu()}`), { video: null }).catch(() => {});
   atualizarHud();
   renderizarPalco();
 }
@@ -1206,6 +1217,8 @@ function atualizarHud() {
     botao.classList.toggle('ativo', ligado);
     botao.setAttribute('aria-pressed', String(ligado));
   }
+  const botaoTela = hud.querySelector('[data-acao="tela"]');
+  botaoTela.title = TELA_SUPORTADA ? 'Compartilhar tela' : 'Compartilhar câmera';
 }
 
 // ===== Aviso de voz (notificação do próprio app) =====
