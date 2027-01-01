@@ -842,6 +842,7 @@ listaCanais.addEventListener('click', (e) => {
 
 function renderizarCanais() {
   listaCanais.innerHTML = htmlCategorias();
+  atualizarPalco();
 }
 
 listaCanais.addEventListener('click', (e) => {
@@ -946,6 +947,8 @@ async function trocarCanal(n, micPendente) {
 
 // Sai do canal atual (presença, conexões e análise), mantendo o microfone
 async function sairDoCanal() {
+  // Ao sair da call, para a transmissão de tela
+  if (telaLocal) { telaLocal.getTracks().forEach((t) => t.stop()); telaLocal = null; }
   const n = canalAtual;
   if (!n) return;
   const uid = eu();
@@ -965,6 +968,139 @@ async function sairDoCanal() {
   renderizarCanais();
 }
 
+// ===== Palco da call: quadros dos participantes e tela compartilhada =====
+let telaLocal = null;                // tela que eu estou transmitindo
+const videosRemotos = new Map();     // uid -> stream de vídeo (tela de quem transmite)
+const coresFotos = new Map();        // uid -> { src, cor }: cor média da foto, escurecida
+
+const palco = document.createElement('div');
+palco.className = 'palco';
+palco.style.display = 'none';
+palco.innerHTML = `
+  <div class="palco-tela" style="display:none">
+    <video autoplay playsinline muted></video>
+    <span class="palco-etiqueta"></span>
+  </div>
+  <div class="palco-grade"></div>`;
+chatArea.before(palco);
+const palcoTela = palco.querySelector('.palco-tela');
+const palcoVideo = palco.querySelector('video');
+const palcoGrade = palco.querySelector('.palco-grade');
+
+// Cor de fundo do quadro: média da foto da pessoa (ex.: foto na floresta = fundo verde)
+function corDeFoto(uid, src) {
+  const atual = coresFotos.get(uid);
+  if (atual && atual.src === src) return atual.cor;
+  const registro = { src, cor: '#2b2d31' };
+  coresFotos.set(uid, registro);
+  if (src) {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const tela = document.createElement('canvas');
+        tela.width = tela.height = 16;
+        const ctx = tela.getContext('2d');
+        ctx.drawImage(img, 0, 0, 16, 16);
+        const px = ctx.getImageData(0, 0, 16, 16).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
+        registro.cor = `rgb(${Math.round((r / n) * 0.5)}, ${Math.round((g / n) * 0.5)}, ${Math.round((b / n) * 0.5)})`;
+        renderizarPalco();
+      } catch { /* foto de outra origem não pode ser lida: fica a cor padrão */ }
+    };
+    img.src = src;
+  }
+  return registro.cor;
+}
+
+function renderizarPalco() {
+  if (!canalAtual) return;
+  const participantes = Object.entries(presenca[canalAtual] || {});
+  const meu = eu();
+  const [uidTela, dadosTela] = participantes.find(([, u]) => u.tela) || [];
+  palcoGrade.innerHTML = participantes.map(([uid, u]) => {
+    const foto = fotoDe(uid, u.foto);
+    return `
+      <div class="quadro${u.falando ? ' falando' : ''}" style="background:${corDeFoto(uid, foto)}">
+        <div class="quadro-avatar"><img src="${esc(foto)}" alt="" referrerpolicy="no-referrer"></div>
+        <span class="quadro-nome">${esc(uid === meu ? 'Você' : u.nome)}</span>
+        ${u.mudo ? `<span class="quadro-mudo"><svg viewBox="0 0 24 24">${ICONE_MIC}${CORTE}</svg></span>` : ''}
+      </div>`;
+  }).join('');
+  if (uidTela) {
+    const stream = uidTela === meu ? telaLocal : videosRemotos.get(uidTela);
+    if (palcoVideo.srcObject !== (stream || null)) palcoVideo.srcObject = stream || null;
+    palcoTela.style.display = '';
+    palcoTela.querySelector('.palco-etiqueta').textContent =
+      `${uidTela === meu ? 'Você' : dadosTela.nome} está transmitindo a tela`;
+    palco.classList.add('com-tela');
+  } else {
+    palcoVideo.srcObject = null;
+    palcoTela.style.display = 'none';
+    palco.classList.remove('com-tela');
+  }
+}
+
+// Em call, o palco substitui as mensagens; fora dela, volta o chat
+function atualizarPalco() {
+  const emCall = !!canalAtual;
+  palco.style.display = emCall ? 'flex' : 'none';
+  chatArea.style.display = emCall ? 'none' : '';
+  if (emCall) renderizarPalco();
+}
+
+// Pede nova negociação para quem já está conectado (ao começar ou parar de transmitir)
+async function renegociar(outro) {
+  const pc = pcs.get(outro);
+  if (!pc) return;
+  try {
+    const oferta = await pc.createOffer();
+    await pc.setLocalDescription(oferta);
+    enviarSinal(outro, 'offer', pc.localDescription.toJSON());
+  } catch (erro) {
+    console.error(erro);
+  }
+}
+
+async function alternarTela() {
+  if (!canalAtual) { alert('Entre em uma call para compartilhar a tela.'); return; }
+  if (telaLocal) { await pararTela(); return; }
+  if (!navigator.mediaDevices?.getDisplayMedia) { alert('Seu navegador não permite compartilhar a tela.'); return; }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+  } catch {
+    return; // a pessoa cancelou a escolha da tela
+  }
+  telaLocal = stream;
+  const faixa = stream.getVideoTracks()[0];
+  faixa.onended = () => pararTela();   // parou pelo próprio navegador
+  for (const [outro, pc] of pcs) {
+    pc.addTrack(faixa, stream);
+    await renegociar(outro);
+  }
+  update(ref(banco, `voz/${canalAtual}/${eu()}`), { tela: true }).catch(() => {});
+  atualizarHud();
+  renderizarPalco();
+}
+
+async function pararTela() {
+  const stream = telaLocal;
+  if (!stream) return;
+  telaLocal = null;
+  const faixas = stream.getTracks();
+  faixas.forEach((t) => t.stop());
+  for (const [outro, pc] of pcs) {
+    const envios = pc.getSenders().filter((s) => faixas.includes(s.track));
+    if (!envios.length) continue;
+    envios.forEach((s) => pc.removeTrack(s));
+    await renegociar(outro);
+  }
+  if (canalAtual) update(ref(banco, `voz/${canalAtual}/${eu()}`), { tela: false }).catch(() => {});
+  atualizarHud();
+  renderizarPalco();
+}
+
 // ===== Painel do usuário na voz: microfone e som =====
 const ICONE_MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
 const ICONE_FONE = '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.2"/><rect x="17" y="14" width="4" height="6" rx="1.2"/>';
@@ -978,6 +1114,9 @@ hud.innerHTML = `
     <span class="hud-nome"></span>
   </button>
   <div class="hud-botoes">
+    <button type="button" class="hud-btn" data-acao="tela" aria-label="Compartilhar tela" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 12.5V8.5M9.8 10.7 12 8.5l2.2 2.2"/></svg>
+    </button>
     <button type="button" class="hud-btn" data-acao="mudo" aria-label="Desligar microfone" aria-pressed="false">
       <svg viewBox="0 0 24 24">${ICONE_MIC}${CORTE}</svg>
     </button>
@@ -1041,6 +1180,7 @@ hud.querySelector('.hud-usuario').addEventListener('click', (e) => {
 document.addEventListener('pointerdown', (e) => {
   if (!cartaoPerfil.hidden && !cartaoPerfil.contains(e.target)) fecharCartao();
 });
+hud.querySelector('[data-acao="tela"]').addEventListener('click', alternarTela);
 hud.querySelector('[data-acao="mudo"]').addEventListener('click', () => { mutado = !mutado; aplicarAudio(); atualizarHud(); sincronizarMudo(); });
 hud.querySelector('[data-acao="surdo"]').addEventListener('click', () => { surdo = !surdo; aplicarAudio(); atualizarHud(); });
 
@@ -1061,7 +1201,7 @@ function atualizarHud() {
   const nome = perfil?.nome || '';
   hud.querySelector('.hud-foto').src = foto;
   hud.querySelector('.hud-nome').textContent = nome;
-  for (const [acao, ligado] of [['mudo', mutado], ['surdo', surdo]]) {
+  for (const [acao, ligado] of [['tela', !!telaLocal], ['mudo', mutado], ['surdo', surdo]]) {
     const botao = hud.querySelector(`[data-acao="${acao}"]`);
     botao.classList.toggle('ativo', ligado);
     botao.setAttribute('aria-pressed', String(ligado));
@@ -1132,8 +1272,18 @@ function criarPC(outro, iniciador) {
   pcs.set(outro, pc);
   filaIce.set(outro, []);
   streamLocal.getTracks().forEach((t) => pc.addTrack(t, streamLocal));
+  // Quem entra depois recebe a tela que já está sendo transmitida
+  if (telaLocal) telaLocal.getTracks().forEach((t) => pc.addTrack(t, telaLocal));
   pc.onicecandidate = (e) => { if (e.candidate) enviarSinal(outro, 'ice', e.candidate.toJSON()); };
-  pc.ontrack = (e) => tocarAudio(outro, e.streams[0] || new MediaStream([e.track]));
+  pc.ontrack = (e) => {
+    // Vídeo é a tela de quem transmite; áudio segue para o som da call
+    if (e.track.kind === 'video') {
+      videosRemotos.set(outro, new MediaStream([e.track]));
+      renderizarPalco();
+      return;
+    }
+    tocarAudio(outro, e.streams[0] || new MediaStream([e.track]));
+  };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'failed' || pc.connectionState === 'closed') fecharPC(outro);
   };
@@ -1206,6 +1356,7 @@ function tocarAudio(outro, stream) {
 
 function fecharPC(outro) {
   pcs.get(outro)?.close();
+  videosRemotos.delete(outro);
   pcs.delete(outro);
   filaIce.delete(outro);
   const audio = audios.get(outro);
